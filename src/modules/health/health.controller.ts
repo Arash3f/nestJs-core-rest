@@ -1,5 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import { HealthOutput } from "@src/modules/health/dto/health.output"
 import { PrismaService } from "@src/modules/prisma/prisma.service"
 
 /**
@@ -18,14 +19,9 @@ export class HealthController {
    */
   @Get()
   @ApiOperation({ operationId: "health", summary: "Health check" })
-  @ApiResponse({
-    status: 200,
-    schema: {
-      example: { status: "ok", database: "ok", timestamp: "2026-01-01T00:00:00.000Z" },
-    },
-  })
+  @ApiResponse({ status: 200, type: HealthOutput })
   @ApiResponse({ status: 503, description: "Database unreachable" })
-  async check() {
+  async check(): Promise<HealthOutput> {
     const timestamp = new Date().toISOString()
 
     try {

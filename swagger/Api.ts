@@ -15,6 +15,11 @@ export interface LoginInput {
   password: string;
 }
 
+export interface LoginOutput {
+  accessToken: string;
+  refreshToken: string;
+}
+
 export interface AppExceptionResponseDto {
   /** HTTP status code */
   statusCode: number;
@@ -41,11 +46,6 @@ export interface AppExceptionResponseDto {
   timestamp: string;
   /** Request path */
   path: string;
-}
-
-export interface LoginOutput {
-  accessToken: string;
-  refreshToken: string;
 }
 
 export interface RegisterInput {
@@ -140,6 +140,15 @@ export interface UpdateUserDataInput {
 export interface UpdateUserInput {
   where: IdInput;
   data: UpdateUserDataInput;
+}
+
+export interface HealthOutput {
+  /** @example "ok" */
+  status: string;
+  /** @example "ok" */
+  database: string;
+  /** @example "2026-01-01T00:00:00.000Z" */
+  timestamp: string;
 }
 
 import type {
@@ -337,11 +346,12 @@ export class Api<
      * @request POST:/auth/logIn
      */
     logIn: (data: LoginInput, params: RequestParams = {}) =>
-      this.request<any, AppExceptionResponseDto | LoginOutput>({
+      this.request<LoginOutput, AppExceptionResponseDto>({
         path: `/auth/logIn`,
         method: "POST",
         body: data,
         type: ContentType.Json,
+        format: "json",
         ...params,
       }),
 
@@ -372,9 +382,10 @@ export class Api<
      * @request POST:/auth/logout
      */
     logout: (params: RequestParams = {}) =>
-      this.request<any, SuccessOutput>({
+      this.request<SuccessOutput, any>({
         path: `/auth/logout`,
         method: "POST",
+        format: "json",
         ...params,
       }),
 
@@ -572,7 +583,7 @@ export class Api<
      * @request GET:/health
      */
     health: (params: RequestParams = {}) =>
-      this.request<any, void>({
+      this.request<HealthOutput, void>({
         path: `/health`,
         method: "GET",
         format: "json",

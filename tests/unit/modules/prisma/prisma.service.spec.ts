@@ -117,6 +117,75 @@ describe("PrismaService", () => {
       ).toThrow(expect.objectContaining(UserErrors.UserNotFound))
     })
 
+    it("does not let a short field match inside a longer constraint name", () => {
+      // "name" must not match "users_username_key" — matching is on underscore boundaries
+      const error = buildKnownError(PRISMA_DUPLICATED_FIELD, { target: "users_username_key" })
+      expect(() =>
+        service.handlePrismaErrors({
+          error,
+          duplicatedErrors: [{ field: "name", error: UserErrors.UserNotFound }],
+        }),
+      ).toThrow(expect.objectContaining(PrismaErrors.FieldIsDuplicated))
+    })
+
+    it("matches a bare column against the constraint name it is part of", () => {
+      const error = buildKnownError(PRISMA_DUPLICATED_FIELD, { target: "users_username_key" })
+      expect(() =>
+        service.handlePrismaErrors({
+          error,
+          duplicatedErrors: [{ field: "username", error: UserErrors.UsernameIsDuplicated }],
+        }),
+      ).toThrow(expect.objectContaining(UserErrors.UsernameIsDuplicated))
+    })
+
+    it("strips Postgres quotes from camelCase columns reported by the driver adapter", () => {
+      const error = buildKnownError(PRISMA_DUPLICATED_FIELD, {
+        driverAdapterError: {
+          cause: { kind: "UniqueConstraintViolation", constraint: { fields: ['"createdDate"'] } },
+        },
+      })
+      expect(() =>
+        service.handlePrismaErrors({
+          error,
+          duplicatedErrors: [{ field: "createdDate", error: UserErrors.UsernameIsDuplicated }],
+        }),
+      ).toThrow(expect.objectContaining(UserErrors.UsernameIsDuplicated))
+    })
+
+    it("matches a compound unique by its Prisma compound name", () => {
+      const error = buildKnownError(PRISMA_DUPLICATED_FIELD, {
+        driverAdapterError: {
+          cause: {
+            kind: "UniqueConstraintViolation",
+            constraint: { fields: ['"companyId"', "sku"] },
+          },
+        },
+      })
+      expect(() =>
+        service.handlePrismaErrors({
+          error,
+          duplicatedErrors: [{ field: "companyId_sku", error: UserErrors.UsernameIsDuplicated }],
+        }),
+      ).toThrow(expect.objectContaining(UserErrors.UsernameIsDuplicated))
+    })
+
+    it("matches a foreign-key mapping written as the bare column", () => {
+      const error = buildKnownError(PRISMA_FK_CONSTRAINT, {
+        driverAdapterError: {
+          cause: {
+            kind: "ForeignKeyConstraintViolation",
+            constraint: { index: "faqs_categoryId_fkey" },
+          },
+        },
+      })
+      expect(() =>
+        service.handlePrismaErrors({
+          error,
+          foreignKeyErrors: [{ field: "categoryId", error: UserErrors.UserNotFound }],
+        }),
+      ).toThrow(expect.objectContaining(UserErrors.UserNotFound))
+    })
+
     it("rethrows unhandled Prisma error codes unchanged", () => {
       const error = buildKnownError("P2001")
       expect(() => service.handlePrismaErrors({ error })).toThrow(error)
@@ -149,6 +218,17 @@ describe("PrismaService", () => {
 
       expect(connectSpy).toHaveBeenCalled()
       expect(onSpy).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("constructor", () => {
+    it("caps the pg pool at databaseConfig.poolMax", () => {
+      const service = new PrismaService({
+        nodeEnv: EnvType.Production,
+        databaseConfig: { connectionUrl: "postgresql://user:pass@localhost:5432/db", poolMax: 5 },
+      } as never)
+
+      expect((service as unknown as { pool: Pool }).pool.options.max).toBe(5)
     })
   })
 

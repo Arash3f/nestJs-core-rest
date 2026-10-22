@@ -3,7 +3,7 @@ import { JwtService } from "@nestjs/jwt"
 import { Prisma, Role, Users } from "@prisma/client"
 import { AppException } from "@src/app.exception"
 import type { SuccessOutput } from "@src/common/dto/success.output"
-import { JwtPayload, Tokens } from "@src/common/types/request.type"
+import { JwtPayload, JwtTokenType, Tokens } from "@src/common/types/request.type"
 import { AuthErrors } from "@src/modules/auth/constants/errors"
 import type { ChangeMyPasswordInput } from "@src/modules/auth/dto/change-my-password.input"
 import type { ChangePasswordInput } from "@src/modules/auth/dto/change-password.input"
@@ -177,8 +177,8 @@ export class AuthService {
    *
    * @returns New user tokens
    *
-   * @throws {AppException} AuthErrors.UserIsNotAuthorized
-   * @throws {AppException} AuthErrors.InValidRefreshToken
+   * @throws {AppException} AuthErrors.UserIsNotAuthorized - When the user is gone, inactive or logged out
+   * @throws {AppException} AuthErrors.InValidRefreshToken - When the token is invalid/expired, is not a refresh token, or is not the one last issued
    */
   async refreshToken(input: RefreshTokenInput): Promise<RefreshTokenOutput> {
     // `verify` (not `decode`) so an expired or tampered refresh token is rejected
@@ -187,6 +187,10 @@ export class AuthService {
     try {
       decodeToken = this.jwt.verify<JwtPayload>(input.refreshToken)
     } catch {
+      throw new AppException(AuthErrors.InValidRefreshToken)
+    }
+    // An access token shares the secret, so only the `type` claim keeps it from being exchanged here.
+    if (decodeToken.type !== JwtTokenType.Refresh) {
       throw new AppException(AuthErrors.InValidRefreshToken)
     }
 
@@ -241,6 +245,9 @@ export class AuthService {
   /**
    * Generate Token
    *
+   * Both tokens share the secret; the `type` claim is what keeps a refresh token from
+   * authenticating a request (`verifyAccessToken`) and an access token from being refreshed.
+   *
    * @param username user username
    * @param userId user id
    *
@@ -252,11 +259,12 @@ export class AuthService {
       id: userId,
     }
 
-    const accessToken = await this.jwt.signAsync(payload)
+    const accessToken = await this.jwt.signAsync({ ...payload, type: JwtTokenType.Access })
 
-    const refreshToken = await this.jwt.signAsync(payload, {
-      expiresIn: this.envConfig.jwtRefreshExpire,
-    })
+    const refreshToken = await this.jwt.signAsync(
+      { ...payload, type: JwtTokenType.Refresh },
+      { expiresIn: this.envConfig.jwtRefreshExpire },
+    )
 
     return { accessToken, refreshToken }
   }

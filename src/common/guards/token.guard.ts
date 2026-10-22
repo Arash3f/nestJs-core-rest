@@ -1,7 +1,8 @@
 import type { CanActivate, ExecutionContext } from "@nestjs/common"
 import { Injectable } from "@nestjs/common"
 import { JwtService } from "@nestjs/jwt"
-import { AuthenticatedRequest, JwtPayload, RequestUser } from "@src/common/types/request.type"
+import { AuthenticatedRequest } from "@src/common/types/request.type"
+import { verifyAccessToken } from "@src/common/utils/access-token.util"
 import { getJwtFromRequest } from "@src/common/utils/jwt-extract.util"
 
 @Injectable()
@@ -12,7 +13,8 @@ export class TokenGuard implements CanActivate {
    * Verifies the bearer JWT and attaches its user identity to the request.
    *
    * Non-blocking by design: it never rejects the request. A missing, malformed, or invalid
-   * token simply leaves `req.user` unset; downstream guards enforce authorization.
+   * token — and a refresh token presented as a bearer token — simply leaves `req.user` unset;
+   * downstream guards enforce authorization.
    *
    * @param context - The execution context for the incoming request.
    * @returns `true` always.
@@ -20,19 +22,11 @@ export class TokenGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>()
     const token = getJwtFromRequest(req)
-
     if (!token) return true
 
-    try {
-      const payload = this.jwtService.verify<JwtPayload>(token)
-      const userPayload: RequestUser = {
-        id: payload.id,
-        username: payload.username,
-      }
-
-      req.user = userPayload
-    } catch {
-      return true
+    const payload = verifyAccessToken(this.jwtService, token)
+    if (payload) {
+      req.user = { id: payload.id, username: payload.username }
     }
 
     return true

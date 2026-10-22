@@ -2,12 +2,15 @@ import { Prisma } from "@prisma/client"
 import { AppException } from "@src/app.exception"
 import type { SortByData } from "@src/common/dto/sort-by.input"
 import { PrismaErrors } from "@src/modules/prisma/constants/errors"
-import { convertSortByToPrismaFilter } from "@src/modules/prisma/utils/sort-by.convert"
+import {
+  convertExplicitSortByToPrismaFilter,
+  convertSortByToPrismaFilter,
+} from "@src/modules/prisma/utils/sort-by.convert"
 
 const sortBy = (data: Partial<SortByData>): SortByData => data as SortByData
 
 describe("convertSortByToPrismaFilter", () => {
-  it("returns an empty object when no field is provided", () => {
+  it("returns an empty object when no field and no model are provided", () => {
     expect(convertSortByToPrismaFilter(undefined)).toEqual({})
     expect(convertSortByToPrismaFilter(sortBy({ descending: true }))).toEqual({})
   })
@@ -64,5 +67,46 @@ describe("convertSortByToPrismaFilter", () => {
     expect(
       convertSortByToPrismaFilter(sortBy({ field: "role", descending: true }), Prisma.ModelName.Users),
     ).toEqual({ orderBy: { role: "desc" } })
+  })
+
+  it("falls back to the creation column then id when no field is provided for a model", () => {
+    expect(convertSortByToPrismaFilter(undefined, Prisma.ModelName.Users)).toEqual({
+      orderBy: [{ createdDate: "asc" }, { id: "asc" }],
+    })
+  })
+
+  it("returns a fresh default orderBy on every call", () => {
+    const first = convertSortByToPrismaFilter(undefined, Prisma.ModelName.Users)
+    const second = convertSortByToPrismaFilter(undefined, Prisma.ModelName.Users)
+    expect(first.orderBy).not.toBe(second.orderBy)
+  })
+})
+
+describe("convertExplicitSortByToPrismaFilter", () => {
+  it("returns an empty object when no field is provided, even for a model", () => {
+    expect(convertExplicitSortByToPrismaFilter(undefined, Prisma.ModelName.Users)).toEqual({})
+  })
+
+  it("builds the requested orderBy", () => {
+    expect(
+      convertExplicitSortByToPrismaFilter(
+        sortBy({ field: "username", descending: true }),
+        Prisma.ModelName.Users,
+      ),
+    ).toEqual({ orderBy: { username: "desc" } })
+  })
+
+  it("throws PrismaErrors.InvalidSortField with a developer message for an unknown field", () => {
+    expect(() =>
+      convertExplicitSortByToPrismaFilter(
+        sortBy({ field: "nope", descending: true }),
+        Prisma.ModelName.Users,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        ...PrismaErrors.InvalidSortField,
+        developerMessage: '"nope" is not a sortable field on Users',
+      }),
+    )
   })
 })

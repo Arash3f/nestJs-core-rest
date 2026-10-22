@@ -1,7 +1,9 @@
 import { AuthErrors } from "@src/modules/auth/constants/errors"
 import { EnvConfigService } from "@src/modules/config/env-config.service"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors"
 import { PrismaService } from "@src/modules/prisma/prisma.service"
 import { UserErrors } from "@src/modules/user/constants/errors"
+import { expectAppError } from "@src/tests/e2e/helpers/assert-error"
 import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils"
 import type { INestApplication } from "@nestjs/common"
 import type { AxiosError } from "node_modules/axios/index.cjs"
@@ -458,6 +460,46 @@ describe("Auth", () => {
 
   /**
    * ! ------------------- !
+   * ! | Token types       | !
+   * ! ------------------- !
+   *
+   * Access and refresh tokens share the signing secret; only the `type` claim keeps one from
+   * standing in for the other.
+   */
+  describe("Token types", () => {
+    it("- UserIsNotAuthorized when a refresh token is sent as the bearer token", async () => {
+      api.setAnonymousMode()
+      const { data } = await api.main.auth.logIn(member)
+
+      await expectAppError(
+        () => api.main.user.me({ headers: { Authorization: `Bearer ${data.refreshToken}` } }),
+        AuthErrors.UserIsNotAuthorized,
+      )
+    })
+
+    it("- InValidRefreshToken when an access token is exchanged on refreshToken", async () => {
+      api.setAnonymousMode()
+      const { data } = await api.main.auth.logIn(member)
+
+      await expectAppError(
+        () => api.main.auth.refreshToken({ refreshToken: data.accessToken }),
+        AuthErrors.InValidRefreshToken,
+      )
+    })
+
+    it("+ the access token still authenticates", async () => {
+      api.setAnonymousMode()
+      const { data } = await api.main.auth.logIn(member)
+
+      const { data: me } = await api.main.user.me({
+        headers: { Authorization: `Bearer ${data.accessToken}` },
+      })
+      expect(me.username).toBe(member.username.toLowerCase())
+    })
+  })
+
+  /**
+   * ! ------------------- !
    * ! | Validation        | !
    * ! ------------------- !
    *
@@ -521,6 +563,14 @@ describe("Auth", () => {
       api.setAnonymousMode()
       await expectValidationError(() =>
         api.main.auth.refreshToken({ refreshToken: "notajwt" } as unknown as RefreshTokenInput),
+      )
+    })
+
+    it("- NulCharacterNotAllowed when a body field carries a NUL character", async () => {
+      api.setAnonymousMode()
+      await expectAppError(
+        () => api.main.auth.logIn({ username: "adm\u0000in", password: admin.password }),
+        PrismaErrors.NulCharacterNotAllowed,
       )
     })
 

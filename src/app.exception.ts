@@ -36,8 +36,8 @@ export interface AppErrorDescriptor {
  * ```ts
  * throw new AppException(AuthErrors.UserIsNotAuthorized)
  *
- * // graft dynamic context by spreading the descriptor:
- * throw new AppException({ ...PrismaErrors.InvalidSortField, developerMessage: `"${field}" is not sortable` })
+ * // graft dynamic context via `withDeveloperMessage` (src/common/utils/app-error.util.ts):
+ * throw new AppException(withDeveloperMessage(PrismaErrors.InvalidSortField, `"${field}" is not sortable`))
  * ```
  */
 export class AppException extends Error {

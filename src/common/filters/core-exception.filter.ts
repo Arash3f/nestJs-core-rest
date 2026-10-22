@@ -12,6 +12,8 @@ import {
   ErrorResponseBody,
   HttpExceptionResponseBody,
 } from "@src/common/filters/core-exception.type"
+import { sanitizeForLog } from "@src/common/logger/sanitize-for-log"
+import type { AuthenticatedRequest } from "@src/common/types/request.type"
 import { EnvConfigService } from "@src/modules/config/env-config.service"
 import { EnvType } from "@src/modules/config/types/config.type"
 import type { Request, Response } from "express"
@@ -79,8 +81,9 @@ import type { Request, Response } from "express"
  * - In production (`NodeEnv.Production`), debug information is automatically stripped
  *
  * **Logging Behavior:**
- * - Production: Only minimal error response (no debug info)
- * - Development/Staging: Full error details logged and returned
+ * - Every environment: the full error body plus the request (method, user, redacted body) is logged
+ * - Production: the response carries no debug info, and unhandled errors read "Internal server error"
+ * - Development/Staging: full error details are returned
  *
  * @see {@link AppException} - Business logic exceptions
  */
@@ -110,8 +113,9 @@ export class CoreExceptionFilter implements ExceptionFilter {
    * 5. unknown (fallback for any other type)
    *
    * **Environment Behavior:**
+   * - Every environment: logs the error body with the redacted request
    * - Production: Removes `debugError` and `developerMessage` fields
-   * - Non-Production: Logs full exception details and includes debug info
+   * - Non-Production: Includes debug info in the response
    */
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp()
@@ -210,6 +214,20 @@ export class CoreExceptionFilter implements ExceptionFilter {
     }
 
     /**
+     * Logged in every environment, before the production sanitization below, so the log file
+     * (and `*.unnatural-errors.log`, see `FileConsoleLogger`) keeps the full debug info and the
+     * request that caused it. The request body is redacted and truncated — never sent to the client.
+     */
+    this.logger.error({
+      ...errorBody,
+      request: {
+        method: request.method,
+        userId: (request as AuthenticatedRequest).user?.id,
+        body: sanitizeForLog(request.body),
+      },
+    })
+
+    /**
      * Production environment sanitization
      * Removes sensitive debugging information
      */
@@ -220,9 +238,6 @@ export class CoreExceptionFilter implements ExceptionFilter {
       if (isUnhandled) {
         errorBody.message = "Internal server error"
       }
-    } else {
-      // Non-production logging for debugging
-      this.logger.error({ exception, errorBody })
     }
 
     response.status(errorBody.statusCode).send({

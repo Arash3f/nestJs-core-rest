@@ -1,11 +1,9 @@
-import { ValidationPipe } from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"
-import { JwtService } from "@nestjs/jwt"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
 import { AppModule } from "@src/app.module"
-import { CoreExceptionFilter } from "@src/common/filters/core-exception.filter"
-import { TokenGuard } from "@src/common/guards/token.guard"
+import { configureApp } from "@src/app.setup"
+import { FileConsoleLogger } from "@src/common/logger/file-console.logger"
 import { EnvConfigService } from "@src/modules/config/env-config.service"
 import { EnvType } from "@src/modules/config/types/config.type"
 import type { IncomingMessage, ServerResponse } from "http"
@@ -27,27 +25,38 @@ interface HotModule {
 declare const module: HotModule
 
 /**
+ * Serializes native `BigInt` values as JSON numbers.
+ *
+ * @remarks
+ * `JSON.stringify` throws on `bigint` by default, and Prisma returns `bigint` for `BigInt`
+ * columns — without this patch the first such column in a response turns into a 500.
+ * Values above `Number.MAX_SAFE_INTEGER` lose precision; return a string from the service for
+ * columns that can grow that large.
+ */
+function installBigIntJsonSerializer() {
+  const prototype = BigInt.prototype as unknown as { toJSON: () => number }
+  prototype.toJSON = function (this: bigint) {
+    return Number(this)
+  }
+}
+
+/**
  * main function for run app
  * @returns App
  */
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule)
+  installBigIntJsonSerializer()
+
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+    bufferLogs: true,
+  })
   const configService = app.get(EnvConfigService)
 
-  setupGlobalPipesAndFilters(app, configService)
-  setupGlobalGuard(app)
+  const fileLogger = setupLogger(app, configService)
+  configureApp(app, fileLogger)
   setupSwagger(app, configService)
-  setupCors(app, configService)
-  setupLogger(app, configService)
-
-  /**
-   * Trust the first proxy hop.
-   *
-   * @remarks
-   * Useful when running behind a reverse proxy (e.g., Nginx) so that
-   * `req.ip` and related fields can be resolved correctly.
-   */
-  app.set("trust proxy", 1)
+  app.flushLogs()
 
   await app.listen(configService.serverPort, configService.serverAddress)
 
@@ -63,21 +72,31 @@ async function bootstrap() {
 }
 
 /**
- * Configures NestJS logger levels based on the runtime environment.
+ * Installs the file-backed logger with levels based on the runtime environment.
  *
  * @param app - NestJS application instance.
  * @param configService - Configuration provider.
  *
+ * @returns The file-backed logger instance (also used for the dev request/response dump).
+ *
  * @remarks
  * - Development: enables detailed logs.
  * - Other environments: restricts output to warnings/errors.
+ * - Every line is mirrored to `logs/app-YYYY-MM-DD.log`; errors that are not routine auth or
+ *   scanner noise also go to `logs/app-YYYY-MM-DD.unnatural-errors.log`.
  */
-function setupLogger(app: NestExpressApplication, configService: EnvConfigService) {
-  app.useLogger(
+function setupLogger(
+  app: NestExpressApplication,
+  configService: EnvConfigService,
+): FileConsoleLogger {
+  const fileLogger = new FileConsoleLogger(
     configService.nodeEnv === EnvType.Development
       ? ["log", "debug", "error", "verbose", "warn"]
       : ["error", "warn"],
+    { swaggerPath: configService.swaggerPath },
   )
+  app.useLogger(fileLogger)
+  return fileLogger
 }
 
 /**
@@ -87,7 +106,7 @@ function setupLogger(app: NestExpressApplication, configService: EnvConfigServic
  * @param configService - Configuration provider.
  *
  * @remarks
- * Exposes:
+ * Exposes (outside production only):
  * - Swagger UI at `configService.swaggerPath`
  * - Raw OpenAPI JSON at `/{configService.swaggerDocsPath}`
  *
@@ -115,62 +134,6 @@ function setupSwagger(app: NestExpressApplication, configService: EnvConfigServi
   })
 
   return document
-}
-
-/**
- * Enables Cross-Origin Resource Sharing (CORS).
- *
- * @param app - NestJS application instance.
- * @param configService - Configuration provider.
- */
-function setupCors(app: NestExpressApplication, configService: EnvConfigService) {
-  const origins = configService.corsOrigins
-
-  if (origins.length === 1 && origins[0] === "*") {
-    app.enableCors()
-    return
-  }
-
-  app.enableCors({ origin: origins, credentials: true })
-}
-
-/**
- * Registers the global exception filter and the global validation pipe.
- *
- * @param app - NestJS application instance.
- * @param configService - Configuration provider.
- *
- * @remarks
- * - `CoreExceptionFilter` normalizes every thrown error into one response shape.
- * - `transform: true` converts input payloads to DTO instances/types.
- * - `whitelist: true` removes unknown properties not present on the DTO.
- */
-function setupGlobalPipesAndFilters(app: NestExpressApplication, configService: EnvConfigService) {
-  app.useGlobalFilters(new CoreExceptionFilter(configService))
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
-  )
-}
-
-/**
- * Configures and registers global guards for the NestJS application.
- *
- * @description
- * This function sets up global guards that will be applied to all routes
- * across the entire application. Currently, it registers the `TokenGuard`
- * to handle JWT token validation and authentication for every incoming request.
- *
- * @param app - The NestJS Express application instance
- *
- * @see {@link TokenGuard} - The guard being registered globally
- */
-function setupGlobalGuard(app: NestExpressApplication) {
-  const jwtService = app.get(JwtService)
-  app.useGlobalGuards(new TokenGuard(jwtService))
 }
 
 void bootstrap()

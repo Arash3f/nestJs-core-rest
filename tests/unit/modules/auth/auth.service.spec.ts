@@ -1,5 +1,6 @@
 import { Role } from "@prisma/client"
 import { AppException } from "@src/app.exception"
+import { JwtTokenType } from "@src/common/types/request.type"
 import { AuthService } from "@src/modules/auth/auth.service"
 import { AuthErrors } from "@src/modules/auth/constants/errors"
 import { UserErrors } from "@src/modules/user/constants/errors"
@@ -72,8 +73,16 @@ describe("AuthService", () => {
         where: { id: "user-1" },
         data: { refreshTokenHash: "hashed" },
       })
-      expect(jwt.signAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ id: "user-1", username: "john" }),
+      // the access token carries `type: access`; the refresh token `type: refresh` and its own expiry
+      expect(jwt.signAsync).toHaveBeenNthCalledWith(1, {
+        id: "user-1",
+        username: "john",
+        type: JwtTokenType.Access,
+      })
+      expect(jwt.signAsync).toHaveBeenNthCalledWith(
+        2,
+        { id: "user-1", username: "john", type: JwtTokenType.Refresh },
+        { expiresIn: "7d" },
       )
     })
 
@@ -207,7 +216,7 @@ describe("AuthService", () => {
     const input = { refreshToken: "rt" }
 
     it("verifies the token, rotates it, and returns new tokens", async () => {
-      jwt.verify.mockReturnValue({ id: "user-1" })
+      jwt.verify.mockReturnValue({ id: "user-1", type: JwtTokenType.Refresh })
       prisma.users.findUnique.mockResolvedValue(buildUser())
 
       const tokens = await service.refreshToken(input)
@@ -231,8 +240,25 @@ describe("AuthService", () => {
       expect(prisma.users.findUnique).not.toHaveBeenCalled()
     })
 
-    it("throws UserIsNotAuthorized when the user has no stored refresh-token hash", async () => {
+    it("throws InValidRefreshToken when an access token is presented", async () => {
+      jwt.verify.mockReturnValue({ id: "user-1", type: JwtTokenType.Access })
+
+      await expect(service.refreshToken(input)).rejects.toThrow(
+        AuthErrors.InValidRefreshToken.message,
+      )
+      expect(prisma.users.findUnique).not.toHaveBeenCalled()
+    })
+
+    it("throws InValidRefreshToken for a token without a type claim", async () => {
       jwt.verify.mockReturnValue({ id: "user-1" })
+
+      await expect(service.refreshToken(input)).rejects.toThrow(
+        AuthErrors.InValidRefreshToken.message,
+      )
+    })
+
+    it("throws UserIsNotAuthorized when the user has no stored refresh-token hash", async () => {
+      jwt.verify.mockReturnValue({ id: "user-1", type: JwtTokenType.Refresh })
       prisma.users.findUnique.mockResolvedValue(buildUser({ refreshTokenHash: null }))
 
       await expect(service.refreshToken(input)).rejects.toThrow(
@@ -241,7 +267,7 @@ describe("AuthService", () => {
     })
 
     it("throws UserIsNotAuthorized when the account has been deactivated", async () => {
-      jwt.verify.mockReturnValue({ id: "user-1" })
+      jwt.verify.mockReturnValue({ id: "user-1", type: JwtTokenType.Refresh })
       prisma.users.findUnique.mockResolvedValue(buildUser({ active: false }))
 
       await expect(service.refreshToken(input)).rejects.toThrow(
@@ -251,7 +277,7 @@ describe("AuthService", () => {
     })
 
     it("throws InValidRefreshToken when the token does not match the stored hash", async () => {
-      jwt.verify.mockReturnValue({ id: "user-1" })
+      jwt.verify.mockReturnValue({ id: "user-1", type: JwtTokenType.Refresh })
       prisma.users.findUnique.mockResolvedValue(buildUser())
       mockedArgon.verify.mockResolvedValue(false as never)
 

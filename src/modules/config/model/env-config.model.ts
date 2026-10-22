@@ -1,6 +1,24 @@
 import { ToBoolean, ToNumber } from "@src/modules/config/transforms"
 import { EnvType } from "@src/modules/config/types/config.type"
-import { IsBoolean, IsEnum, IsNumber, IsString } from "class-validator"
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+} from "class-validator"
+
+/** Shortest `JWT_SECRET` accepted — a shorter signing key is trivially brute-forced. */
+export const JWT_SECRET_MIN_LENGTH = 16
+
+/** `DATABASE_POOL_MAX` bounds and the pool size used when the variable is unset. */
+export const DATABASE_POOL_MAX_MIN = 1
+export const DATABASE_POOL_MAX_MAX = 200
+export const DATABASE_POOL_MAX_DEFAULT = 10
 
 export class EnvConfigModel {
   @IsString()
@@ -23,6 +41,7 @@ export class EnvConfigModel {
   SERVER_PORT: number
 
   @IsString()
+  @MinLength(JWT_SECRET_MIN_LENGTH)
   JWT_SECRET: string
 
   @IsNumber()
@@ -53,6 +72,17 @@ export class EnvConfigModel {
 
   @IsString()
   DATABASE_HOST: string
+
+  /**
+   * Upper bound of the `pg` connection pool. Optional — `EnvConfigService.databaseConfig` falls
+   * back to `DATABASE_POOL_MAX_DEFAULT`; keep instances x pool below the server's `max_connections`.
+   */
+  @IsOptional()
+  @IsInt()
+  @Min(DATABASE_POOL_MAX_MIN)
+  @Max(DATABASE_POOL_MAX_MAX)
+  @ToNumber()
+  DATABASE_POOL_MAX?: number
 
   @IsEnum(EnvType)
   NODE_ENV: EnvType

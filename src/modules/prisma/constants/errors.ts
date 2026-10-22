@@ -30,4 +30,11 @@ export const PrismaErrors = {
     message: "Related record constraint failed",
     persianTranslation: "خطا در ارتباط با رکورد مرتبط",
   },
+  NulCharacterNotAllowed: {
+    code: 5,
+    statusCode: HttpStatus.BAD_REQUEST,
+    module: ModuleNames.PrismaModule,
+    message: "Input must not contain a NUL character",
+    persianTranslation: "ورودی نباید کاراکتر NUL داشته باشد",
+  },
 }

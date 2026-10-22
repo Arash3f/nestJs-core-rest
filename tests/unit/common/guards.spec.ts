@@ -1,6 +1,7 @@
 import type { ExecutionContext } from "@nestjs/common"
 import { JwtService } from "@nestjs/jwt"
 import { Role } from "@prisma/client"
+import { JwtTokenType } from "@src/common/types/request.type"
 import { AuthErrors } from "@src/modules/auth/constants/errors"
 import { IsAdminGuard } from "@src/common/guards/is-admin.guard"
 import { IsLoggedInGuard } from "@src/common/guards/is-logged-in.guard"
@@ -128,12 +129,28 @@ describe("TokenGuard", () => {
     expect(mockJwt.verify).not.toHaveBeenCalled()
   })
 
-  it("attaches req.user when the token verifies", () => {
+  it("attaches req.user when the token verifies as an access token", () => {
+    const req = requestWith("tok")
+    mockJwt.verify.mockReturnValue({ id: "1", username: "u", type: JwtTokenType.Access })
+
+    expect(guard.canActivate(contextFor(req))).toBe(true)
+    expect((req as Record<string, unknown>).user).toEqual({ id: "1", username: "u" })
+  })
+
+  it("leaves req.user unset for a refresh token presented as a bearer token", () => {
+    const req = requestWith("tok")
+    mockJwt.verify.mockReturnValue({ id: "1", username: "u", type: JwtTokenType.Refresh })
+
+    expect(guard.canActivate(contextFor(req))).toBe(true)
+    expect((req as Record<string, unknown>).user).toBeUndefined()
+  })
+
+  it("leaves req.user unset for a token without a type claim", () => {
     const req = requestWith("tok")
     mockJwt.verify.mockReturnValue({ id: "1", username: "u" })
 
     expect(guard.canActivate(contextFor(req))).toBe(true)
-    expect((req as Record<string, unknown>).user).toEqual({ id: "1", username: "u" })
+    expect((req as Record<string, unknown>).user).toBeUndefined()
   })
 
   it("swallows verification errors and leaves req.user unset", () => {

@@ -1,7 +1,10 @@
 import { Injectable } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { Role } from "@prisma/client"
-import { EnvConfigModel } from "@src/modules/config/model/env-config.model"
+import {
+  DATABASE_POOL_MAX_DEFAULT,
+  EnvConfigModel,
+} from "@src/modules/config/model/env-config.model"
 import type { ConfigDatabaseType, EnvType } from "@src/modules/config/types/config.type"
 import { CreateUserInput } from "@src/modules/user/dto/create-user.input"
 
@@ -97,6 +100,7 @@ export class EnvConfigService {
       password: this.configService.getOrThrow("DATABASE_PASSWORD"),
       port: this.configService.getOrThrow("DATABASE_PORT"),
       host: this.configService.getOrThrow("DATABASE_HOST"),
+      poolMax: this.configService.get("DATABASE_POOL_MAX") ?? DATABASE_POOL_MAX_DEFAULT,
     }
     return dbConfig
   }

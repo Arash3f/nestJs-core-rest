@@ -1,11 +1,8 @@
 import type { INestApplication } from "@nestjs/common"
-import { ValidationPipe } from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"
-import { JwtService } from "@nestjs/jwt"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { AppModule } from "@src/app.module"
-import { CoreExceptionFilter } from "@src/common/filters/core-exception.filter"
-import { TokenGuard } from "@src/common/guards/token.guard"
+import { configureApp } from "@src/app.setup"
 import { EnvConfigService } from "@src/modules/config/env-config.service"
 import { PrismaService } from "@src/modules/prisma/prisma.service"
 
@@ -19,13 +16,13 @@ export interface E2eContext {
 }
 
 /**
- * Boots the full `AppModule` over HTTP for e2e tests, wiring the same global
- * validation pipe, exception filter and token guard as `src/main.ts` so the
- * running app behaves identically to production.
+ * Boots the full `AppModule` over HTTP for e2e tests, wiring the same globals as `src/main.ts`
+ * through the shared {@link configureApp} (security headers, NUL + validation pipes, exception
+ * filter, token guard, response whitelist, CORS) so the running app behaves identically to
+ * production.
  *
- * The `TokenGuard` is registered globally here (via `app.useGlobalGuards`, matching
- * `src/main.ts`). Without this, the non-blocking JWT decoding that populates
- * `req.user` would never run and every guarded route would reject as unauthorized.
+ * Without the global `TokenGuard`, the non-blocking JWT decoding that populates `req.user`
+ * would never run and every guarded route would reject as unauthorized.
  *
  * The app listens on `EnvConfigService.serverPort`; because every spec binds
  * that single port, the e2e suite must run serially.
@@ -43,23 +40,15 @@ export interface E2eContext {
  * ```
  */
 export async function createE2eApp(): Promise<E2eContext> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false })
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: false,
+    bodyParser: false,
+  })
 
   const apiConfig = app.get(EnvConfigService)
   const prisma = app.get(PrismaService)
-  const jwt = app.get(JwtService)
 
-  app.useGlobalFilters(new CoreExceptionFilter(apiConfig))
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
-  )
-  app.useGlobalGuards(new TokenGuard(jwt))
-
-  app.set("trust proxy", 1)
+  configureApp(app)
   await app.listen(apiConfig.serverPort, apiConfig.serverAddress)
 
   return { app, prisma, apiConfig }

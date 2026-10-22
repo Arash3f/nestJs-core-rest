@@ -30,7 +30,7 @@ export class AuthController {
   })
   @ApiBody({ type: LoginInput })
   @apiErrorResponses([AuthErrors.IncorrectUsernameOrPassword])
-  @ApiResponse({ type: LoginOutput })
+  @ApiResponse({ type: LoginOutput, status: 201 })
   async logIn(@Body() data: LoginInput): Promise<LoginOutput> {
     return await this.authService.logIn(data)
   }
@@ -56,7 +56,7 @@ export class AuthController {
     operationId: "logout",
     summary: "logout user",
   })
-  @ApiResponse({ type: SuccessOutput })
+  @ApiResponse({ type: SuccessOutput, status: 201 })
   @UseGuards(IsLoggedInGuard)
   async logout(@GetUserId() currentUserId: string): Promise<SuccessOutput> {
     return await this.authService.logout(currentUserId)

@@ -29,5 +29,16 @@ describe("Health", () => {
     expect(status).toBe(200)
     expect(data).toMatchObject({ status: "ok", database: "ok" })
     expect(typeof data.timestamp).toBe("string")
+    // the response whitelist emits exactly the HealthOutput fields
+    expect(Object.keys(data).sort()).toEqual(["database", "status", "timestamp"])
+  })
+
+  it("+ sends the helmet security headers", async () => {
+    const { headers } = await axios.get(
+      `http://${apiConfig.serverAddress}:${apiConfig.serverPort}/health`,
+    )
+
+    expect(headers["x-content-type-options"]).toBe("nosniff")
+    expect(headers["x-powered-by"]).toBeUndefined()
   })
 })

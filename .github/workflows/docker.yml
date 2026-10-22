@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
     paths:
       - "docker/develop/**"
+      - "docker/production/**"
       - "src/**"
       - "prisma/**"
       - "package.json"
@@ -15,6 +16,7 @@ on:
     branches: [main, develop]
     paths:
       - "docker/develop/**"
+      - "docker/production/**"
       - "src/**"
       - "prisma/**"
       - "package.json"
@@ -103,3 +105,83 @@ jobs:
       - name: Tear down containers
         if: always()
         run: docker compose -f docker/develop/docker-compose-develop.yml down -v
+
+  docker-production:
+    name: Build & Run production image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Write postgres env file
+        run: |
+          cat <<'EOF' > docker/production/.docker.prod.env
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=postgres
+          POSTGRES_DB=nest_rest_core
+          EOF
+
+      - name: Write app env file
+        run: |
+          cat <<'EOF' > docker/production/.env.docker.prod
+          NODE_ENV=production
+          SERVER_ADDRESS=0.0.0.0
+          SERVER_PORT=3000
+          SWAGGER_DOCS_PATH=docs
+          SWAGGER_PATH=api_docs
+          SWAGGER_TITLE=NestJS Core Rest
+          SWAGGER_DESCRIPTION=Production-grade NestJS REST API boilerplate
+          CORS_ORIGINS=https://app.example.com
+          THROTTLE_TTL_MS=60000
+          THROTTLE_LIMIT=10
+          JWT_SECRET=ciDockerProdSecretXXXXXXXXXXXXXXXXXXXXXXXXXX
+          JWT_ACCESS_EXPIRE=10000
+          JWT_REFRESH_EXPIRE=10000
+          DATABASE_CONNECTION_URL=postgres://postgres:postgres@postgres:5432/nest_rest_core
+          DATABASE_NAME=nest_rest_core
+          DATABASE_USERNAME=postgres
+          DATABASE_PASSWORD=postgres
+          DATABASE_PORT=5432
+          DATABASE_HOST=postgres
+          DATABASE_POOL_MAX=10
+          SEED_ON_BOOT=true
+          SUPER_USER_NAME=admin
+          SUPER_USER_USERNAME=admin
+          SUPER_USER_PASSWORD=admin
+          MEMBER_USER_NAME=member
+          MEMBER_USER_USERNAME=member
+          MEMBER_USER_PASSWORD=member
+          PASSWORD_HASH_MEMORY_COST=65536
+          PASSWORD_HASH_TIME_COST=2
+          PASSWORD_HASH_PARALLELISM=1
+          EOF
+
+      - name: Build and start containers
+        run: docker compose -f docker/production/docker-compose-production.yml up -d --build
+
+      - name: Wait for app to become healthy
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3006/health > /dev/null; then
+              echo "App responded successfully"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "App did not become healthy in time"
+          docker compose -f docker/production/docker-compose-production.yml logs app
+          exit 1
+
+      - name: Check security headers and hidden Swagger
+        run: |
+          curl -sfI http://localhost:3006/health | grep -i "x-content-type-options: nosniff"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3006/docs)" = "404"
+
+      - name: Show container logs
+        if: always()
+        run: docker compose -f docker/production/docker-compose-production.yml logs
+
+      - name: Tear down containers
+        if: always()
+        run: docker compose -f docker/production/docker-compose-production.yml down -v

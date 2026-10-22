@@ -13,18 +13,25 @@ and unit/end-to-end tests.
 
 ## Highlights
 
-- Signed access and refresh JWTs with independently configured expiration times.
+- Signed access and refresh JWTs with independently configured expiration times and a `type`
+  claim, so a refresh token can never authenticate a request and an access token can never be refreshed.
 - Refresh-token rotation with only the Argon2id hash stored in PostgreSQL.
 - Self-service password change for logged-in users (`changeMyPassword`) plus admin password reset.
 - Public member registration plus admin/member authorization guards.
 - Immediate authorization checks against the current database role and active state.
 - A single application error format with stable module-local codes and English/Persian messages.
 - Strict DTO validation with transformation, allow-listing, rejection of unknown properties, and bounded password length (8–128).
-- Prisma helpers for bounded pagination and schema-validated sorting.
+- Prisma helpers for bounded pagination (with an `all` escape hatch), schema-validated sorting and a
+  stable default order (creation column, then `id`), plus a constraint-aware Prisma error mapper.
+- Response whitelisting: a route only emits the fields its response DTO documents.
+- `helmet` security headers, a global NUL-character guard, and a 10 MB request body limit.
+- Daily log files with a separate `unnatural-errors` file, redacted request logging, and an
+  event-loop watchdog that names the requests running when the loop stalled.
 - Runtime validation of all required environment variables.
 - Swagger UI, raw OpenAPI JSON, and generated Axios/TypeScript client support.
 - A committed generated API client, ready for tests and frontend consumption after cloning.
-- Auth endpoint throttling, database-backed health checks, boot-time development seeding, and Docker Compose.
+- Auth endpoint throttling, database-backed health checks, boot-time development seeding, Docker
+  Compose for development, and a multi-stage, non-root production image.
 - Jest unit and HTTP end-to-end coverage.
 
 ## Technology
@@ -46,25 +53,29 @@ and unit/end-to-end tests.
 
 ```text
 HTTP request
-  -> global TokenGuard (optional JWT authentication)
+  -> helmet headers, body parsers (10 MB)
+  -> global TokenGuard (optional JWT authentication, access tokens only)
   -> route guard (logged-in or admin authorization)
-  -> global ValidationPipe
+  -> global NulCharacterPipe, then ValidationPipe
   -> controller
   -> service
   -> PrismaService
   -> PostgreSQL
+  <- ResponseWhitelistInterceptor (drops fields the response DTO does not declare)
 
 Any exception
-  -> CoreExceptionFilter
+  -> CoreExceptionFilter (logs it with the redacted request)
   -> normalized JSON error response
 ```
 
 ```text
 src/
-|-- common/                 Shared guards, decorators, DTOs, pipes, filters, and utilities
+|-- common/                 Shared guards, decorators, DTOs, pipes, filters, interceptors,
+|                           logger, and utilities
 |-- modules/
 |   |-- auth/               Login, registration, logout, rotation, password changes
 |   |-- config/             Typed and validated environment configuration
+|   |-- event-loop-monitor/ Watchdog that logs a blocked event loop with the running requests
 |   |-- health/             Database-backed readiness endpoint
 |   |-- init/               Optional boot-time development seed
 |   |-- prisma/             Database client and reusable query/error helpers
@@ -72,7 +83,8 @@ src/
 |-- tests/e2e/helpers/      End-to-end application and API-client helpers
 |-- app.exception.ts        Domain exception type
 |-- app.module.ts           Root dependency graph
-`-- main.ts                 Application bootstrap
+|-- app.setup.ts            Global pipes/filters/guards/interceptors, shared by main.ts and e2e
+`-- main.ts                 Application bootstrap (logger, Swagger, listen)
 
 tests/
 |-- unit/                   Isolated services, guards, pipes, filters, and utilities
@@ -147,15 +159,24 @@ stable `(module, code)` pair:
 ```
 
 Debug and developer fields are removed in production. Unexpected internal errors also receive a
-generic production message.
+generic production message. Every error is still logged in full (with the request method, user and a
+redacted body) to `logs/app-YYYY-MM-DD.log`; errors that are not routine noise (401s from the auth
+module, root and Swagger-scanner 404s) are also copied to `logs/app-YYYY-MM-DD.unnatural-errors.log`.
+
+A route only returns the fields its 2xx `@ApiResponse({ type })` DTO declares with `@ApiProperty` /
+`@ApiResponseProperty`; anything else a service selects is dropped. Mark a route `@RawResponse()`
+only when its body cannot be described by a DTO class.
 
 ## Authentication model
 
 1. Login or registration issues an access token and a longer-lived refresh token.
-2. Both tokens contain the user ID and username and are verified with the configured JWT secret.
-3. The global token guard verifies a bearer token and attaches the authenticated user to the request.
+2. Both tokens contain the user ID, username and a `type` claim (`access` / `refresh`) and are
+   verified with the configured JWT secret, which must be at least 16 characters.
+3. The global token guard verifies a bearer **access** token and attaches the authenticated user to the
+   request; a refresh token, or a token without the claim, is ignored.
 4. Route guards query the database to enforce the user's current active state and role.
-5. Refresh validates the JWT, current user state, and stored Argon2id hash before rotating the pair.
+5. Refresh validates the JWT and its `refresh` type, current user state, and stored Argon2id hash
+   before rotating the pair.
 6. Logout, password replacement (admin or self-service), and soft deletion clear the stored refresh-token hash.
 
 The current schema stores one refresh-token hash per user, so a later login replaces the previous
@@ -224,6 +245,26 @@ To intentionally remove the development database volume as well:
 docker compose -f docker/develop/docker-compose-develop.yml down -v
 ```
 
+### Production image
+
+`docker/production/Dockerfile` is a multi-stage build: it installs with a cached pnpm store,
+generates the Prisma client, compiles with `nest build`, prunes dev dependencies, and runs as an
+unprivileged `nestjs` user. Its entrypoint waits for PostgreSQL, runs `prisma migrate deploy`, then
+`exec`s the API.
+
+```bash
+cp docker/production/.env.docker.prod.sample docker/production/.env.docker.prod
+cp docker/production/.docker.prod.sample.env docker/production/.docker.prod.env
+docker compose -f docker/production/docker-compose-production.yml up -d --build
+```
+
+The API is exposed at `http://localhost:3006` (Swagger is not served in production). Logs are kept in
+the `app_logs` volume. To build only the image:
+
+```bash
+docker build -f docker/production/Dockerfile -t nest-core-rest .
+```
+
 ## Environment variables
 
 The application fails fast when a required value is missing or has the wrong primitive type. The full
@@ -236,12 +277,13 @@ templates are `.env.sample` and `.env.test.sample`.
 | Browser access | `CORS_ORIGINS` |
 | Throttling | `THROTTLE_TTL_MS`, `THROTTLE_LIMIT` |
 | JWT | `JWT_SECRET`, `JWT_ACCESS_EXPIRE`, `JWT_REFRESH_EXPIRE` |
-| Database | `DATABASE_CONNECTION_URL`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_PORT`, `DATABASE_HOST` |
+| Database | `DATABASE_CONNECTION_URL`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_PORT`, `DATABASE_HOST`, `DATABASE_POOL_MAX` (optional) |
 | Seed | `SEED_ON_BOOT`, `SUPER_USER_*`, `MEMBER_USER_*` |
 | Password hashing | `PASSWORD_HASH_MEMORY_COST`, `PASSWORD_HASH_TIME_COST`, `PASSWORD_HASH_PARALLELISM` |
 
-`JWT_ACCESS_EXPIRE` and `JWT_REFRESH_EXPIRE` are numeric seconds. `CORS_ORIGINS` accepts `*` or a
-comma-separated list. Keep `SEED_ON_BOOT=false` in production unless startup seeding is deliberately
+`JWT_ACCESS_EXPIRE` and `JWT_REFRESH_EXPIRE` are numeric seconds; `JWT_SECRET` needs at least 16
+characters. `DATABASE_POOL_MAX` caps the `pg` pool (1-200, default 10). `CORS_ORIGINS` accepts `*` or
+a comma-separated list (a warning is logged when `*` is used in production). Keep `SEED_ON_BOOT=false` in production unless startup seeding is deliberately
 required.
 
 ## Commands
@@ -264,7 +306,7 @@ required.
 
 ## Testing
 
-The repository currently contains 12 suites and 153 test cases across unit and end-to-end coverage.
+The repository currently contains 19 suites and 238 test cases across unit and end-to-end coverage.
 The end-to-end suites start the real Nest application, use PostgreSQL, reset the configured test
 database between cases, and call HTTP endpoints through the generated Swagger client.
 
@@ -305,8 +347,7 @@ generates the Prisma and Swagger clients, and then runs lint and tests.
 
 This project is a strong starter, not a complete production platform. Before deploying it publicly:
 
-- Add a production container/build target, deployment manifests, graceful shutdown, and a real
-  secrets manager.
+- Add deployment manifests, graceful shutdown, and a real secrets manager.
 - The migration history is intentionally consolidated into one initial migration. Existing databases
   created from the previous history must be reset or explicitly baselined before adopting it.
 - Disable boot seeding and replace every sample credential and secret.
@@ -315,7 +356,8 @@ This project is a strong starter, not a complete production platform. Before dep
 - Add refresh-token reuse detection and an access-token revocation strategy where the risk model
   requires immediate logout.
 - Split unit and end-to-end commands, use dynamic test ports, and make failed setup/teardown safe.
-- Add request IDs, structured logs, metrics/tracing, dependency scanning, and automated backups.
+- Add request IDs, structured (JSON) logs and log shipping, metrics/tracing, dependency scanning,
+  and automated backups.
 - Add account recovery, email verification, MFA, audit logs, and explicit account lockout according
   to product requirements.
 
