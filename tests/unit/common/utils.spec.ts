@@ -1,5 +1,5 @@
 import type { Request } from "express"
-import { getJwtFromRequest } from "@src/common/utils/jwt-extract.util"
+import { getJwtFromRequest } from "@src/common/utils/jwt-extract.util.js"
 
 const reqWithHeaders = (headers: Record<string, string | undefined>): Request =>
   ({ headers }) as unknown as Request

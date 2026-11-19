@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common"
 import { ConfigModule } from "@nestjs/config"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { validateEnv } from "@src/modules/config/validate-env"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { validateEnv } from "@src/modules/config/validate-env.js"
 
 @Module({
   providers: [EnvConfigService],

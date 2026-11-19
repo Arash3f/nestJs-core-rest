@@ -1,5 +1,5 @@
 import { ConsoleLogger, type LogLevel } from "@nestjs/common"
-import { isNaturalError } from "@src/common/logger/is-natural-error"
+import { isNaturalError } from "@src/common/logger/is-natural-error.js"
 import { createWriteStream, existsSync, mkdirSync, type WriteStream } from "fs"
 import { join } from "path"
 

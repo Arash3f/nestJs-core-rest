@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from "@nestjs/swagger"
 import { Prisma } from "@prisma/client"
-import { convertSortByToPrismaFilter } from "@src/modules/prisma/utils/sort-by.convert"
+import { convertSortByToPrismaFilter } from "@src/modules/prisma/utils/sort-by.convert.js"
 import { IsBoolean, IsOptional, IsString } from "class-validator"
 
 /**

@@ -31,6 +31,8 @@ export interface AppExceptionResponseDto {
   developerMessage?: string;
   /** Module special error code */
   code: number;
+  /** Stable machine-readable error identifier (e.g. UserModule.1) */
+  errorCode?: string;
   /** Module where error occurred */
   module:
     | "AppModule"

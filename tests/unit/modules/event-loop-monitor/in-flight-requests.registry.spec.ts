@@ -1,5 +1,5 @@
-import { SLOW_REQUEST_THRESHOLD_MS } from "@src/modules/event-loop-monitor/constants/event-loop-monitor"
-import { InFlightRequestsRegistry } from "@src/modules/event-loop-monitor/in-flight-requests.registry"
+import { SLOW_REQUEST_THRESHOLD_MS } from "@src/modules/event-loop-monitor/constants/event-loop-monitor.js"
+import { InFlightRequestsRegistry } from "@src/modules/event-loop-monitor/in-flight-requests.registry.js"
 
 describe("InFlightRequestsRegistry", () => {
   let now: number

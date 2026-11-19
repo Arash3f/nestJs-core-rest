@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common"
-import { ParseUUIDPipe } from "@src/common/pipes/uuid.pipe"
+import { ParseUUIDPipe } from "@src/common/pipes/uuid.pipe.js"
 
 describe("ParseUUIDPipe", () => {
   const pipe = new ParseUUIDPipe()

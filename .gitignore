@@ -3,6 +3,7 @@
 /node_modules
 /backup
 /upload
+*.tsbuildinfo
 
 /coverage
 /doc

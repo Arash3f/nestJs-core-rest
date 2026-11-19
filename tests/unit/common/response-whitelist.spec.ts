@@ -1,13 +1,13 @@
 import type { CallHandler, ExecutionContext } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
 import { ApiProperty, ApiResponse, ApiResponseProperty } from "@nestjs/swagger"
-import { RawResponse } from "@src/common/decorators/raw-response.decorator"
-import { ResponseWhitelistInterceptor } from "@src/common/interceptors/response-whitelist.interceptor"
+import { RawResponse } from "@src/common/decorators/raw-response.decorator.js"
+import { ResponseWhitelistInterceptor } from "@src/common/interceptors/response-whitelist.interceptor.js"
 import {
   buildResponseSchema,
   pruneToResponseSchema,
   resolveHandlerResponseSchema,
-} from "@src/common/utils/response-schema.util"
+} from "@src/common/utils/response-schema.util.js"
 import { lastValueFrom, of } from "rxjs"
 
 class ChildModel {

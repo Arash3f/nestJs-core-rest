@@ -1,7 +1,7 @@
 import { Controller, Get, ServiceUnavailableException } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
-import { HealthOutput } from "@src/modules/health/dto/health.output"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
+import { HealthOutput } from "@src/modules/health/dto/health.output.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
 
 /**
  * Liveness/readiness probe for orchestrators and load balancers.

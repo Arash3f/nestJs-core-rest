@@ -1,6 +1,6 @@
 import { Logger } from "@nestjs/common"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { EnvConfigModel } from "@src/modules/config/model/env-config.model"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { EnvConfigModel } from "@src/modules/config/model/env-config.model.js"
 import { plainToInstance } from "class-transformer"
 import { validateSync } from "class-validator"
 

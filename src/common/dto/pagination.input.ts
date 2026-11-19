@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from "@nestjs/swagger"
-import { convertPaginationToPrismaFilter } from "@src/modules/prisma/utils/pagination.convert"
+import { convertPaginationToPrismaFilter } from "@src/modules/prisma/utils/pagination.convert.js"
 import { IsBoolean, IsNumber, IsOptional, Max, Min } from "class-validator"
 
 /**

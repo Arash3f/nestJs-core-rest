@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common"
-import { IsAdminGuard } from "@src/common/guards/is-admin.guard"
-import { IsLoggedInGuard } from "@src/common/guards/is-logged-in.guard"
-import { PrismaModule } from "@src/modules/prisma/prisma.module"
+import { IsAdminGuard } from "@src/common/guards/is-admin.guard.js"
+import { IsLoggedInGuard } from "@src/common/guards/is-logged-in.guard.js"
+import { PrismaModule } from "@src/modules/prisma/prisma.module.js"
 
 /**
  * Registers route guards that depend on {@link PrismaService} so Nest can inject

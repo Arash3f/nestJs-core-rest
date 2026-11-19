@@ -1,11 +1,11 @@
 import type { ExecutionContext } from "@nestjs/common"
 import { JwtService } from "@nestjs/jwt"
 import { Role } from "@prisma/client"
-import { JwtTokenType } from "@src/common/types/request.type"
-import { AuthErrors } from "@src/modules/auth/constants/errors"
-import { IsAdminGuard } from "@src/common/guards/is-admin.guard"
-import { IsLoggedInGuard } from "@src/common/guards/is-logged-in.guard"
-import { TokenGuard } from "@src/common/guards/token.guard"
+import { JwtTokenType } from "@src/common/types/request.type.js"
+import { AuthErrors } from "@src/modules/auth/constants/errors.js"
+import { IsAdminGuard } from "@src/common/guards/is-admin.guard.js"
+import { IsLoggedInGuard } from "@src/common/guards/is-logged-in.guard.js"
+import { TokenGuard } from "@src/common/guards/token.guard.js"
 
 /** Builds a minimal ExecutionContext that exposes the given request object. */
 const contextFor = (req: unknown): ExecutionContext =>

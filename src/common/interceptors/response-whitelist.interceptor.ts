@@ -6,12 +6,12 @@ import {
   type NestInterceptor,
 } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
-import { RAW_RESPONSE_KEY } from "@src/common/decorators/raw-response.decorator"
+import { RAW_RESPONSE_KEY } from "@src/common/decorators/raw-response.decorator.js"
 import {
   pruneToResponseSchema,
   resolveHandlerResponseSchema,
   type ResponseFieldNode,
-} from "@src/common/utils/response-schema.util"
+} from "@src/common/utils/response-schema.util.js"
 import { map, type Observable } from "rxjs"
 
 /**

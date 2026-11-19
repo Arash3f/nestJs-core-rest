@@ -1,6 +1,6 @@
-import { NulCharacterPipe } from "@src/common/pipes/nul-character.pipe"
-import { containsNulCharacter } from "@src/common/utils/nul-character.util"
-import { PrismaErrors } from "@src/modules/prisma/constants/errors"
+import { NulCharacterPipe } from "@src/common/pipes/nul-character.pipe.js"
+import { containsNulCharacter } from "@src/common/utils/nul-character.util.js"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 
 describe("containsNulCharacter", () => {
   it("finds a NUL character in a bare string", () => {

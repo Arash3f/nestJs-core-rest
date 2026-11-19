@@ -1,7 +1,7 @@
 import { Role } from "@prisma/client"
-import { AppException } from "@src/app.exception"
-import { UserErrors } from "@src/modules/user/constants/errors"
-import { UserService } from "@src/modules/user/user.service"
+import { AppException } from "@src/app.exception.js"
+import { UserErrors } from "@src/modules/user/constants/errors.js"
+import { UserService } from "@src/modules/user/user.service.js"
 
 const buildUser = (overrides: Record<string, unknown> = {}) => ({
   id: "user-1",

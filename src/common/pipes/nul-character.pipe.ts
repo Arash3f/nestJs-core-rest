@@ -1,7 +1,7 @@
 import { ArgumentMetadata, Injectable, PipeTransform } from "@nestjs/common"
-import { AppException } from "@src/app.exception"
-import { containsNulCharacter } from "@src/common/utils/nul-character.util"
-import { PrismaErrors } from "@src/modules/prisma/constants/errors"
+import { AppException } from "@src/app.exception.js"
+import { containsNulCharacter } from "@src/common/utils/nul-character.util.js"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 
 /** The handler arguments that carry client-supplied text. */
 const CHECKED_ARGUMENT_TYPES: ReadonlySet<ArgumentMetadata<unknown>["type"]> = new Set([

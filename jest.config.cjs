@@ -19,10 +19,15 @@ module.exports = {
       "ts-jest",
       {
         tsconfig: "<rootDir>/tsconfig.jest.json",
+        // Package is ESM (`"type": "module"`); keep test emit as CJS for require(esm).
+        useESM: false,
       },
     ],
   },
   moduleNameMapper: {
+    "^@src/(.*)\\.js$": "<rootDir>/src/$1",
     "^@src/(.*)$": "<rootDir>/src/$1",
+    "^swagger/(.*)\\.js$": "<rootDir>/swagger/$1",
+    "^swagger/(.*)$": "<rootDir>/swagger/$1",
   },
 }

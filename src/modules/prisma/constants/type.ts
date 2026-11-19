@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client"
-import type { AppErrorDescriptor } from "@src/app.exception"
-import type { PRISMA_NOT_FOUND } from "@src/modules/prisma/constants/const"
+import type { AppErrorDescriptor } from "@src/app.exception.js"
+import type { PRISMA_NOT_FOUND } from "@src/modules/prisma/constants/const.js"
 
 export type PrismaKnownError = Prisma.PrismaClientKnownRequestError
 export type PrismaNotFoundError = PrismaKnownError & { code: typeof PRISMA_NOT_FOUND }

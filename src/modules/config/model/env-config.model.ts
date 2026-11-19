@@ -1,5 +1,5 @@
-import { ToBoolean, ToNumber } from "@src/modules/config/transforms"
-import { EnvType } from "@src/modules/config/types/config.type"
+import { ToBoolean, ToNumber } from "@src/modules/config/transforms.js"
+import { EnvType } from "@src/modules/config/types/config.type.js"
 import {
   IsBoolean,
   IsEnum,

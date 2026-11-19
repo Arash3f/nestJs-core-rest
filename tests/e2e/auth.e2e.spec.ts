@@ -1,15 +1,15 @@
-import { AuthErrors } from "@src/modules/auth/constants/errors"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { PrismaErrors } from "@src/modules/prisma/constants/errors"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
-import { UserErrors } from "@src/modules/user/constants/errors"
-import { expectAppError } from "@src/tests/e2e/helpers/assert-error"
-import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils"
+import { AuthErrors } from "@src/modules/auth/constants/errors.js"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
+import { UserErrors } from "@src/modules/user/constants/errors.js"
+import { expectAppError } from "@src/tests/e2e/helpers/assert-error.js"
+import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils.js"
 import type { INestApplication } from "@nestjs/common"
 import type { AxiosError } from "node_modules/axios/index.cjs"
 import type { ChangePasswordInput, LoginInput, RefreshTokenInput, RegisterInput } from "swagger/Api"
 
-import { createE2eApp } from "@src/tests/e2e/helpers/e2e-app"
+import { createE2eApp } from "@src/tests/e2e/helpers/e2e-app.js"
 
 describe("Auth", () => {
   const api = new TestApiCaller()

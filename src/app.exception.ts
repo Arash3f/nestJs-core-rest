@@ -1,4 +1,4 @@
-import type { ModuleNames } from "@src/common/constants"
+import type { ModuleNames } from "@src/common/constants.js"
 
 /**
  * Plain-object description of a domain error.

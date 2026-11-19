@@ -1,15 +1,15 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { EnvType } from "@src/modules/config/types/config.type"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { EnvType } from "@src/modules/config/types/config.type.js"
 import {
   EVENT_LOOP_BLOCK_THRESHOLD_MS,
   EVENT_LOOP_CHECK_INTERVAL_MS,
   REPORTED_REQUESTS_LIMIT,
-} from "@src/modules/event-loop-monitor/constants/event-loop-monitor"
+} from "@src/modules/event-loop-monitor/constants/event-loop-monitor.js"
 import {
   InFlightRequestsRegistry,
   type TrackedRequest,
-} from "@src/modules/event-loop-monitor/in-flight-requests.registry"
+} from "@src/modules/event-loop-monitor/in-flight-requests.registry.js"
 
 /**
  * Detects a blocked event loop — the "whole site hangs" symptom of a request doing heavy

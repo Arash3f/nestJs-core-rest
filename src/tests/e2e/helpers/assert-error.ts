@@ -1,4 +1,4 @@
-import type { AppErrorDescriptor } from "@src/app.exception"
+import type { AppErrorDescriptor } from "@src/app.exception.js"
 import type { AxiosError } from "axios"
 
 /**

@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
-import { CreateUserInput } from "@src/modules/user/dto/create-user.input"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
+import { CreateUserInput } from "@src/modules/user/dto/create-user.input.js"
 import * as argon2 from "argon2"
 
 @Injectable()

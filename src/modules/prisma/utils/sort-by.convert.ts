@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client"
-import { AppException } from "@src/app.exception"
-import type { SortByData } from "@src/common/dto/sort-by.input"
-import { withDeveloperMessage } from "@src/common/utils/app-error.util"
-import { PrismaErrors } from "@src/modules/prisma/constants/errors"
+import { AppException } from "@src/app.exception.js"
+import type { SortByData } from "@src/common/dto/sort-by.input.js"
+import { withDeveloperMessage } from "@src/common/utils/app-error.util.js"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 
 type SortOrder = "asc" | "desc"
 

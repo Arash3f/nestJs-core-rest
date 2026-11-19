@@ -1,25 +1,34 @@
 import { NestFactory } from "@nestjs/core"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
-import { AppModule } from "@src/app.module"
-import { configureApp } from "@src/app.setup"
-import { FileConsoleLogger } from "@src/common/logger/file-console.logger"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { EnvType } from "@src/modules/config/types/config.type"
+import { AppModule } from "@src/app.module.js"
+import { configureApp } from "@src/app.setup.js"
+import { FileConsoleLogger } from "@src/common/logger/file-console.logger.js"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { EnvType } from "@src/modules/config/types/config.type.js"
+import { createNestAppOptions } from "@src/nest-app.options.js"
 import type { IncomingMessage, ServerResponse } from "http"
 
 /**
- * Webpack Hot Module Replacement (HMR) contract for Node.js bundles.
+ * Bundler Hot Module Replacement (HMR) contract for Node.js bundles (Rspack / webpack).
  *
  * @remarks
- * When HMR is enabled, Webpack injects a `module.hot` object that can:
+ * When HMR is enabled, the bundler injects a `module.hot` object that can:
  * - accept updated modules without restarting the process
  * - run cleanup logic before replacing the current module
+ *
+ * `dispose` may receive a mutable `data` bag; stashing `closePromise` there lets the next
+ * bootstrap await a full shutdown before rebinding the port (avoids `EADDRINUSE`).
  */
+interface HotModuleData {
+  closePromise?: Promise<void>
+}
+
 interface HotModule {
-  hot: {
+  hot?: {
     accept: () => void
-    dispose: (callback: () => Promise<void> | void) => void
+    dispose: (callback: (data: HotModuleData) => void) => void
+    data?: HotModuleData
   }
 }
 declare const module: HotModule
@@ -47,25 +56,34 @@ function installBigIntJsonSerializer() {
 async function bootstrap() {
   installBigIntJsonSerializer()
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    bodyParser: false,
-    bufferLogs: true,
-  })
+  if (module.hot?.data?.closePromise) {
+    await module.hot.data.closePromise
+  }
+
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule,
+    createNestAppOptions({
+      forceCloseConnections: Boolean(module.hot),
+    }),
+  )
   const configService = app.get(EnvConfigService)
 
   const fileLogger = setupLogger(app, configService)
   configureApp(app, fileLogger)
   setupSwagger(app, configService)
+  app.enableShutdownHooks()
   app.flushLogs()
 
   await app.listen(configService.serverPort, configService.serverAddress)
 
   /**
-   * HMR support (development only).
+   * HMR support (development only, Rspack hot-poll).
    */
   if (module.hot) {
     module.hot.accept()
-    module.hot.dispose(() => app.close())
+    module.hot.dispose((data) => {
+      data.closePromise = app.close()
+    })
   }
 
   return app

@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from "@nestjs/swagger"
 import { Role } from "@prisma/client"
-import { ToBoolean, ToNumber } from "@src/modules/config/transforms"
+import { ToBoolean, ToNumber } from "@src/modules/config/transforms.js"
 import {
   IsBoolean,
   IsEnum,

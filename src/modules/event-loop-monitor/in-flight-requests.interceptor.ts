@@ -4,8 +4,8 @@ import {
   Injectable,
   type NestInterceptor,
 } from "@nestjs/common"
-import type { AuthenticatedRequest } from "@src/common/types/request.type"
-import { InFlightRequestsRegistry } from "@src/modules/event-loop-monitor/in-flight-requests.registry"
+import type { AuthenticatedRequest } from "@src/common/types/request.type.js"
+import { InFlightRequestsRegistry } from "@src/modules/event-loop-monitor/in-flight-requests.registry.js"
 import { finalize, type Observable } from "rxjs"
 
 /**

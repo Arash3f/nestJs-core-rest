@@ -1,7 +1,7 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from "@nestjs/common"
-import { FileConsoleLogger } from "@src/common/logger/file-console.logger"
-import { sanitizeForLog } from "@src/common/logger/sanitize-for-log"
-import type { AuthenticatedRequest } from "@src/common/types/request.type"
+import { FileConsoleLogger } from "@src/common/logger/file-console.logger.js"
+import { sanitizeForLog } from "@src/common/logger/sanitize-for-log.js"
+import type { AuthenticatedRequest } from "@src/common/types/request.type.js"
 import type { Response } from "express"
 import { Observable, tap } from "rxjs"
 

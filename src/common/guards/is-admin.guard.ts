@@ -1,10 +1,10 @@
 import type { CanActivate, ExecutionContext } from "@nestjs/common"
 import { Injectable } from "@nestjs/common"
 import { Role } from "@prisma/client"
-import { AppException } from "@src/app.exception"
-import { AuthenticatedRequest } from "@src/common/types/request.type"
-import { AuthErrors } from "@src/modules/auth/constants/errors"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
+import { AppException } from "@src/app.exception.js"
+import { AuthenticatedRequest } from "@src/common/types/request.type.js"
+import { AuthErrors } from "@src/modules/auth/constants/errors.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
 
 @Injectable()
 export class IsAdminGuard implements CanActivate {

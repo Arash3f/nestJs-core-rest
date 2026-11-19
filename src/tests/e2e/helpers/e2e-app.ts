@@ -1,10 +1,11 @@
 import type { INestApplication } from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"
 import type { NestExpressApplication } from "@nestjs/platform-express"
-import { AppModule } from "@src/app.module"
-import { configureApp } from "@src/app.setup"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
+import { AppModule } from "@src/app.module.js"
+import { configureApp } from "@src/app.setup.js"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
+import { createNestAppOptions } from "@src/nest-app.options.js"
 
 /**
  * Bag of objects an e2e spec needs after the application is bootstrapped.
@@ -40,15 +41,16 @@ export interface E2eContext {
  * ```
  */
 export async function createE2eApp(): Promise<E2eContext> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    logger: false,
-    bodyParser: false,
-  })
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule,
+    createNestAppOptions({ logger: false }),
+  )
 
   const apiConfig = app.get(EnvConfigService)
   const prisma = app.get(PrismaService)
 
   configureApp(app)
+  app.enableShutdownHooks()
   await app.listen(apiConfig.serverPort, apiConfig.serverAddress)
 
   return { app, prisma, apiConfig }

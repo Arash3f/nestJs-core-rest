@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger"
-import { ModuleNames } from "@src/common/constants"
+import { ModuleNames } from "@src/common/constants.js"
 
 /**
  * Data transfers object to Exception
@@ -30,6 +30,12 @@ export class AppExceptionResponseDto {
     description: "Module special error code",
   })
   code: number
+
+  @ApiProperty({
+    description: "Stable machine-readable error identifier (e.g. UserModule.1)",
+    required: false,
+  })
+  errorCode?: string
 
   @ApiProperty({
     description: "Module where error occurred",

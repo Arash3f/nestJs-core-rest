@@ -1,9 +1,9 @@
 import "reflect-metadata"
 import type { ExecutionContext } from "@nestjs/common"
 import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants"
-import { GetIp } from "@src/common/decorators/get-ip.decorator"
-import { GetUserId } from "@src/common/decorators/get-user-id.decorator"
-import { AuthErrors } from "@src/modules/auth/constants/errors"
+import { GetIp } from "@src/common/decorators/get-ip.decorator.js"
+import { GetUserId } from "@src/common/decorators/get-user-id.decorator.js"
+import { AuthErrors } from "@src/modules/auth/constants/errors.js"
 
 type ParamFactory = (data: unknown, ctx: ExecutionContext) => unknown
 

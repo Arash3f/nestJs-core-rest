@@ -1,5 +1,5 @@
-import type { AppErrorDescriptor } from "@src/app.exception"
-import { AppException } from "@src/app.exception"
+import type { AppErrorDescriptor } from "@src/app.exception.js"
+import { AppException } from "@src/app.exception.js"
 
 /**
  * Returns a copy of a static error descriptor with an added `developerMessage`.

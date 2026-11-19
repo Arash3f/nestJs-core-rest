@@ -1,12 +1,12 @@
 import { HttpStatus } from "@nestjs/common"
-import type { AppErrorDescriptor } from "@src/app.exception"
-import { AppException } from "@src/app.exception"
-import { ModuleNames } from "@src/common/constants"
+import type { AppErrorDescriptor } from "@src/app.exception.js"
+import { AppException } from "@src/app.exception.js"
+import { ModuleNames } from "@src/common/constants.js"
 import {
   formatErrorContext,
   isAppError,
   withDeveloperMessage,
-} from "@src/common/utils/app-error.util"
+} from "@src/common/utils/app-error.util.js"
 
 const accessDenied: AppErrorDescriptor = {
   code: 2,

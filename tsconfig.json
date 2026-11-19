@@ -22,7 +22,8 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "paths": {
-      "@src/*": ["./src/*"]
+      "@src/*": ["./src/*"],
+      "swagger/*": ["./swagger/*"]
     },
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -37,7 +38,7 @@
   "include": [
     "src/**/*",
     "scripts/**/*",
-    "webpack-hmr.config.js",
+    "rspack-hmr.config.cjs",
     "prisma.config.ts",
     "tests/**/*"
   ],

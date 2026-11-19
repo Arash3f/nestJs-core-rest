@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common"
 import {
   RECENT_SLOW_REQUESTS_LIMIT,
   SLOW_REQUEST_THRESHOLD_MS,
-} from "@src/modules/event-loop-monitor/constants/event-loop-monitor"
+} from "@src/modules/event-loop-monitor/constants/event-loop-monitor.js"
 
 /** One HTTP request as the monitor reports it. */
 export type TrackedRequest = {

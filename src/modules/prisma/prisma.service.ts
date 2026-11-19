@@ -2,24 +2,24 @@ import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common"
 import { Injectable, Logger } from "@nestjs/common"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { Prisma, PrismaClient } from "@prisma/client"
-import { AppErrorDescriptor, AppException } from "@src/app.exception"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { EnvType } from "@src/modules/config/types/config.type"
+import { AppErrorDescriptor, AppException } from "@src/app.exception.js"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { EnvType } from "@src/modules/config/types/config.type.js"
 import {
   DRIVER_ADAPTER_FK_VIOLATION,
   DRIVER_ADAPTER_UNIQUE_VIOLATION,
   PRISMA_DUPLICATED_FIELD,
   PRISMA_FK_CONSTRAINT,
   PRISMA_NOT_FOUND,
-} from "@src/modules/prisma/constants/const"
-import { PrismaErrors } from "@src/modules/prisma/constants/errors"
+} from "@src/modules/prisma/constants/const.js"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 import {
   DriverAdapterCause,
   PrismaConstraintErrorMapping,
   PrismaDuplicatedError,
   PrismaForeignKeyError,
   PrismaKnownError,
-} from "@src/modules/prisma/constants/type"
+} from "@src/modules/prisma/constants/type.js"
 import { Pool } from "pg"
 
 @Injectable()

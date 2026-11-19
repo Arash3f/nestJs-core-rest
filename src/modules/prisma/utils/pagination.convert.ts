@@ -1,4 +1,4 @@
-import type { PaginationData } from "@src/common/dto/pagination.input"
+import type { PaginationData } from "@src/common/dto/pagination.input.js"
 
 const DEFAULT_TAKE = 10
 const DEFAULT_SKIP = 0

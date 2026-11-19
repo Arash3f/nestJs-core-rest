@@ -1,5 +1,5 @@
 import type { JwtService } from "@nestjs/jwt"
-import { type JwtPayload, JwtTokenType } from "@src/common/types/request.type"
+import { type JwtPayload, JwtTokenType } from "@src/common/types/request.type.js"
 
 /**
  * Verifies a JWT and accepts it only when it is an access token — the one check every entry

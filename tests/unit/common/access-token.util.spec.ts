@@ -1,6 +1,6 @@
 import { JwtService } from "@nestjs/jwt"
-import { JwtTokenType } from "@src/common/types/request.type"
-import { verifyAccessToken } from "@src/common/utils/access-token.util"
+import { JwtTokenType } from "@src/common/types/request.type.js"
+import { verifyAccessToken } from "@src/common/utils/access-token.util.js"
 
 describe("verifyAccessToken", () => {
   const jwtService = new JwtService({

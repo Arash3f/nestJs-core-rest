@@ -1,5 +1,5 @@
 import { HttpStatus } from "@nestjs/common"
-import { ModuleNames } from "@src/common/constants"
+import { ModuleNames } from "@src/common/constants.js"
 
 export const AuthErrors = {
   UserIsNotAuthorized: {

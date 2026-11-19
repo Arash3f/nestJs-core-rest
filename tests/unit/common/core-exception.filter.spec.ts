@@ -1,10 +1,10 @@
 import type { ArgumentsHost } from "@nestjs/common"
 import { BadRequestException, HttpStatus, Logger, NotFoundException } from "@nestjs/common"
-import { AppException } from "@src/app.exception"
-import { CoreExceptionFilter } from "@src/common/filters/core-exception.filter"
-import { UserErrors } from "@src/modules/user/constants/errors"
-import { EnvType } from "@src/modules/config/types/config.type"
-import { ModuleNames } from "@src/common/constants"
+import { AppException } from "@src/app.exception.js"
+import { CoreExceptionFilter } from "@src/common/filters/core-exception.filter.js"
+import { UserErrors } from "@src/modules/user/constants/errors.js"
+import { EnvType } from "@src/modules/config/types/config.type.js"
+import { ModuleNames } from "@src/common/constants.js"
 
 const buildHost = () => {
   const res = {
@@ -39,9 +39,20 @@ describe("CoreExceptionFilter", () => {
       message: UserErrors.UserNotFound.message,
       persianTranslation: UserErrors.UserNotFound.persianTranslation,
       code: UserErrors.UserNotFound.code,
+      errorCode: `${UserErrors.UserNotFound.module}.${UserErrors.UserNotFound.code}`,
       module: UserErrors.UserNotFound.module,
       statusCode: UserErrors.UserNotFound.statusCode,
     })
+  })
+
+  it("forwards Nest HttpException errorCode when present", () => {
+    const { host, res } = buildHost()
+    filterFor(EnvType.Development).catch(
+      new BadRequestException({ message: "weak password", errorCode: "WEAK_PASSWORD" }),
+      host,
+    )
+
+    expect(sentBody(res).errorCode).toBe("WEAK_PASSWORD")
   })
 
   it("joins array messages from a validation HttpException", () => {

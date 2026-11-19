@@ -1,20 +1,23 @@
 import { Injectable } from "@nestjs/common"
 import { Prisma, Users } from "@prisma/client"
-import { AppException } from "@src/app.exception"
-import type { IdInput } from "@src/common/dto/id.input"
-import type { SuccessOutput } from "@src/common/dto/success.output"
-import { AuthService } from "@src/modules/auth/auth.service"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
-import { convertPaginationToPrismaFilter } from "@src/modules/prisma/utils/pagination.convert"
-import { convertSortByToPrismaFilter } from "@src/modules/prisma/utils/sort-by.convert"
-import { UserErrors } from "@src/modules/user/constants/errors"
-import { CreateUserInput } from "@src/modules/user/dto/create-user.input"
-import { ReadUserQuery } from "@src/modules/user/dto/read-user.input"
-import { ReadUserOutput } from "@src/modules/user/dto/read-user.output"
-import { UpdateMeInput } from "@src/modules/user/dto/update-me.input"
-import { UpdateUserInput } from "@src/modules/user/dto/update-user.input"
-import { UserModel } from "@src/modules/user/model/user.model"
-import cleanDeep from "clean-deep"
+import { AppException } from "@src/app.exception.js"
+import type { IdInput } from "@src/common/dto/id.input.js"
+import type { SuccessOutput } from "@src/common/dto/success.output.js"
+import { AuthService } from "@src/modules/auth/auth.service.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
+import { convertPaginationToPrismaFilter } from "@src/modules/prisma/utils/pagination.convert.js"
+import { convertSortByToPrismaFilter } from "@src/modules/prisma/utils/sort-by.convert.js"
+import { UserErrors } from "@src/modules/user/constants/errors.js"
+import { CreateUserInput } from "@src/modules/user/dto/create-user.input.js"
+import { ReadUserQuery } from "@src/modules/user/dto/read-user.input.js"
+import { ReadUserOutput } from "@src/modules/user/dto/read-user.output.js"
+import { UpdateMeInput } from "@src/modules/user/dto/update-me.input.js"
+import { UpdateUserInput } from "@src/modules/user/dto/update-user.input.js"
+import { UserModel } from "@src/modules/user/model/user.model.js"
+import cleanDeepImport from "clean-deep"
+
+/** `clean-deep` is CJS; under NodeNext the default import is a module namespace. */
+const cleanDeep = cleanDeepImport as unknown as <T extends object>(input: T) => T
 
 /**
  * User service

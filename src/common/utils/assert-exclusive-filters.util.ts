@@ -1,5 +1,5 @@
-import type { AppErrorDescriptor } from "@src/app.exception"
-import { AppException } from "@src/app.exception"
+import type { AppErrorDescriptor } from "@src/app.exception.js"
+import { AppException } from "@src/app.exception.js"
 
 /**
  * Rejects a request when two mutually exclusive filter fields are both present, e.g. a read that

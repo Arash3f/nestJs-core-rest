@@ -4,9 +4,9 @@ import { Role } from "@prisma/client"
 import {
   DATABASE_POOL_MAX_DEFAULT,
   EnvConfigModel,
-} from "@src/modules/config/model/env-config.model"
-import type { ConfigDatabaseType, EnvType } from "@src/modules/config/types/config.type"
-import { CreateUserInput } from "@src/modules/user/dto/create-user.input"
+} from "@src/modules/config/model/env-config.model.js"
+import type { ConfigDatabaseType, EnvType } from "@src/modules/config/types/config.type.js"
+import { CreateUserInput } from "@src/modules/user/dto/create-user.input.js"
 
 @Injectable()
 export class EnvConfigService {

@@ -1,4 +1,4 @@
-import { ModuleNames } from "@src/common/constants"
+import { ModuleNames } from "@src/common/constants.js"
 
 /**
  * Shape of the HTTP error payload logged by `CoreExceptionFilter`.

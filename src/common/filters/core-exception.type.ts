@@ -1,4 +1,4 @@
-import type { ModuleNames } from "@src/common/constants"
+import type { ModuleNames } from "@src/common/constants.js"
 
 /**
  * HTTP exception response body from NestJS native HttpException.
@@ -24,6 +24,11 @@ export type HttpExceptionResponseBody = {
    * HTTP status code
    */
   statusCode?: number
+
+  /**
+   * Nest 12 machine-readable error code from `HttpExceptionOptions.errorCode`
+   */
+  errorCode?: string
 }
 
 /**
@@ -43,6 +48,11 @@ export type ErrorResponseBody = {
    * Custom error code (module-specific)
    */
   code: number
+
+  /**
+   * Stable machine-readable identifier for clients (e.g. `UserModule.1` or Nest `errorCode`)
+   */
+  errorCode?: string
 
   /**
    * Module name where the error originated

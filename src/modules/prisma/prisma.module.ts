@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common"
-import { EnvConfigModule } from "@src/modules/config/env-config.module"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
+import { EnvConfigModule } from "@src/modules/config/env-config.module.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
 
 @Module({
   exports: [PrismaService],

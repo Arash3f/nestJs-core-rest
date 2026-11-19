@@ -1,11 +1,11 @@
 import { Prisma } from "@prisma/client"
-import { AppException } from "@src/app.exception"
-import type { SortByData } from "@src/common/dto/sort-by.input"
-import { PrismaErrors } from "@src/modules/prisma/constants/errors"
+import { AppException } from "@src/app.exception.js"
+import type { SortByData } from "@src/common/dto/sort-by.input.js"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 import {
   convertExplicitSortByToPrismaFilter,
   convertSortByToPrismaFilter,
-} from "@src/modules/prisma/utils/sort-by.convert"
+} from "@src/modules/prisma/utils/sort-by.convert.js"
 
 const sortBy = (data: Partial<SortByData>): SortByData => data as SortByData
 

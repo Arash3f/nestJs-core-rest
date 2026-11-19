@@ -1,9 +1,9 @@
 import { Role } from "@prisma/client"
-import { AppException } from "@src/app.exception"
-import { JwtTokenType } from "@src/common/types/request.type"
-import { AuthService } from "@src/modules/auth/auth.service"
-import { AuthErrors } from "@src/modules/auth/constants/errors"
-import { UserErrors } from "@src/modules/user/constants/errors"
+import { AppException } from "@src/app.exception.js"
+import { JwtTokenType } from "@src/common/types/request.type.js"
+import { AuthService } from "@src/modules/auth/auth.service.js"
+import { AuthErrors } from "@src/modules/auth/constants/errors.js"
+import { UserErrors } from "@src/modules/user/constants/errors.js"
 import * as argon2 from "argon2"
 
 jest.mock("argon2", () => ({

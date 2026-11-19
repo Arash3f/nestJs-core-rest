@@ -1,14 +1,14 @@
 import { Prisma } from "@prisma/client"
-import { AppException } from "@src/app.exception"
-import { EnvType } from "@src/modules/config/types/config.type"
+import { AppException } from "@src/app.exception.js"
+import { EnvType } from "@src/modules/config/types/config.type.js"
 import {
   PRISMA_DUPLICATED_FIELD,
   PRISMA_FK_CONSTRAINT,
   PRISMA_NOT_FOUND,
-} from "@src/modules/prisma/constants/const"
-import { PrismaErrors } from "@src/modules/prisma/constants/errors"
-import { PrismaService } from "@src/modules/prisma/prisma.service"
-import { UserErrors } from "@src/modules/user/constants/errors"
+} from "@src/modules/prisma/constants/const.js"
+import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
+import { PrismaService } from "@src/modules/prisma/prisma.service.js"
+import { UserErrors } from "@src/modules/user/constants/errors.js"
 import { Pool } from "pg"
 
 const buildService = (nodeEnv: EnvType = EnvType.Production): PrismaService =>

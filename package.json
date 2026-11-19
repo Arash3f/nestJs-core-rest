@@ -4,6 +4,7 @@
   "description": "NestJs Core Rest",
   "author": "Arash Alfooneh",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@10.33.0",
   "license": "MIT",
   "scripts": {
@@ -20,18 +21,19 @@
     "prisma:push:test": "env-cmd -f ./.env.test prisma db push",
     "start:build": "env-cmd -f ./.env.prod nest build",
     "start:prod": "env-cmd -f ./.env.prod node dist/main.js",
-    "start:dev": "env-cmd -f ./.env.dev nest start --builder rspack --rspackPath ./webpack-hmr.config.js --watch",
+    "start:dev": "env-cmd -f ./.env.dev nest start --builder rspack --rspackPath ./rspack-hmr.config.cjs --watch",
     "start:dev:swc": "env-cmd -f ./.env.dev nest start -b swc --watch",
-    "start:dev:docker": "nest start --builder rspack --rspackPath ./webpack-hmr.config.js --watch",
-    "test": "env-cmd -f ./.env.test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.config.js --detectOpenHandles --forceExit",
-    "test:cov": "env-cmd -f ./.env.test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.config.js --detectOpenHandles --forceExit --coverage",
-    "api": "env-cmd -f ./.env.dev ts-node scripts/generate-api.ts"
+    "start:dev:docker": "nest start --builder rspack --rspackPath ./rspack-hmr.config.cjs --watch",
+    "test": "env-cmd -f ./.env.test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.config.cjs --detectOpenHandles --forceExit",
+    "test:cov": "env-cmd -f ./.env.test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.config.cjs --detectOpenHandles --forceExit --coverage",
+    "api": "env-cmd -f ./.env.dev node --import tsx scripts/generate-api.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.0",
     "@nestjs/config": "^12.0.0",
     "@nestjs/core": "^12.0.0",
     "@nestjs/jwt": "^12.0.0",
+    "@nestjs/observe": "^0.3.26",
     "@nestjs/platform-express": "^12.0.0",
     "@nestjs/swagger": "^12.0.0",
     "@nestjs/throttler": "^6.8.0",
@@ -76,12 +78,10 @@
     "lint-staged": "^17.0.4",
     "prettier": "3.5.3",
     "ts-jest": "^29.4.15",
-    "ts-loader": "^9.5.7",
     "ts-node": "^10.9.2",
-    "tsconfig-paths-webpack-plugin": "^4.2.0",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
-    "webpack": "^5.106.2",
     "webpack-node-externals": "^3.0.0"
   },
   "config": {
@@ -89,7 +89,7 @@
       "path": "node_modules/cz-customizable"
     },
     "cz-customizable": {
-      "config": ".cz-config.js"
+      "config": ".cz-config.cjs"
     }
   },
   "lint-staged": {

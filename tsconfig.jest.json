@@ -14,7 +14,8 @@
     "ignoreDeprecations": "6.0",
     "types": ["node", "jest"],
     "paths": {
-      "@src/*": ["./src/*"]
+      "@src/*": ["./src/*"],
+      "swagger/*": ["./swagger/*"]
     },
     "baseUrl": "."
   },

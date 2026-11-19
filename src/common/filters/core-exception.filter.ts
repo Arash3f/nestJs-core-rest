@@ -6,16 +6,16 @@ import {
   HttpStatus,
   Logger,
 } from "@nestjs/common"
-import { AppException } from "@src/app.exception"
-import { ModuleNames } from "@src/common/constants"
+import { AppException } from "@src/app.exception.js"
+import { ModuleNames } from "@src/common/constants.js"
 import {
   ErrorResponseBody,
   HttpExceptionResponseBody,
-} from "@src/common/filters/core-exception.type"
-import { sanitizeForLog } from "@src/common/logger/sanitize-for-log"
-import type { AuthenticatedRequest } from "@src/common/types/request.type"
-import { EnvConfigService } from "@src/modules/config/env-config.service"
-import { EnvType } from "@src/modules/config/types/config.type"
+} from "@src/common/filters/core-exception.type.js"
+import { sanitizeForLog } from "@src/common/logger/sanitize-for-log.js"
+import type { AuthenticatedRequest } from "@src/common/types/request.type.js"
+import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import { EnvType } from "@src/modules/config/types/config.type.js"
 import type { Request, Response } from "express"
 
 /**
@@ -152,11 +152,13 @@ export class CoreExceptionFilter implements ExceptionFilter {
       errorBody.developerMessage = exception.developerMessage ?? ""
       errorBody.code = exception.code
       errorBody.module = exception.module
+      errorBody.errorCode = `${exception.module}.${exception.code}`
     } else if (exception instanceof HttpException) {
       /**
        * Handle NestJS HttpException
        * Extracts status code and response body (supports string or object)
        * Converts validation error arrays to comma-separated strings
+       * Forwards Nest 12 `errorCode` when present on the response object
        */
       errorBody.statusCode = exception.getStatus()
 
@@ -174,6 +176,10 @@ export class CoreExceptionFilter implements ExceptionFilter {
           errorBody.message = responseBody.message
         } else {
           errorBody.message = exception.message
+        }
+
+        if (typeof responseBody.errorCode === "string") {
+          errorBody.errorCode = responseBody.errorCode
         }
 
         errorBody.debugError = responseBody

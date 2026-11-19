@@ -1,5 +1,5 @@
 import { createParamDecorator, type ExecutionContext } from "@nestjs/common"
-import { getJwtFromRequest } from "@src/common/utils/jwt-extract.util"
+import { getJwtFromRequest } from "@src/common/utils/jwt-extract.util.js"
 import type { Request } from "express"
 
 /**

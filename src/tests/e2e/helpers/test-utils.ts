@@ -1,8 +1,8 @@
 import type { PrismaClient } from "@prisma/client"
-import type { EnvConfigService } from "@src/modules/config/env-config.service"
-import type { CreateUserInput } from "@src/modules/user/dto/create-user.input"
+import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import type { CreateUserInput } from "@src/modules/user/dto/create-user.input.js"
 import * as argon2 from "argon2"
-import { Api as APPApi } from "swagger/Api"
+import { Api as APPApi } from "swagger/Api.js"
 
 /**
  * Helper used by e2e specs to drive the running app over HTTP (via the

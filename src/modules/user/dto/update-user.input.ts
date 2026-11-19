@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import { Role } from "@prisma/client"
-import { IdInput } from "@src/common/dto/id.input"
+import { IdInput } from "@src/common/dto/id.input.js"
 import { Type } from "class-transformer"
 import { IsBoolean, IsEnum, IsOptional, IsString, ValidateNested } from "class-validator"
 
