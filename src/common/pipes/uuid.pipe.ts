@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, PipeTransform } from "@nestjs/common"
+import {
+  type ArgumentMetadata,
+  BadRequestException,
+  Injectable,
+  PipeTransform,
+} from "@nestjs/common"
 import { validate as isUUID } from "uuid"
 
 /**
@@ -30,15 +35,16 @@ import { validate as isUUID } from "uuid"
  * ```
  */
 @Injectable()
-export class ParseUUIDPipe implements PipeTransform<string> {
+export class ParseUUIDPipe implements PipeTransform<string, string> {
   /**
    * Validates that the incoming value is a well-formed UUID.
    *
    * @param value - The raw parameter value to validate.
+   * @param _metadata - Nest argument metadata (unused; kept for `PipeTransform` compatibility).
    * @returns The same value, unchanged, when it is a valid UUID.
    * @throws {BadRequestException} When `value` is not a valid UUID.
    */
-  transform(value: string): string {
+  transform(value: string, _metadata?: ArgumentMetadata<string>): string {
     if (!isUUID(value)) {
       throw new BadRequestException(`Invalid UUID: ${value}`)
     }

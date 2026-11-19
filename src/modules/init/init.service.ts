@@ -25,6 +25,12 @@ export class InitService implements OnApplicationBootstrap {
    *
    * No-op unless `SEED_ON_BOOT` is enabled. Each user is upserted so the seed
    * is safe to run on every boot.
+   *
+   * @remarks
+   * Uses `onApplicationBootstrap` (not `onModuleInit`) so Nest has already finished
+   * every module's `onModuleInit` — including `PrismaService.$connect()` — before seeding.
+   * That remains true under Nest 12's hierarchy-ordered hooks, which only reshuffle order
+   * *within* the same lifecycle phase.
    */
   async onApplicationBootstrap() {
     if (this.envConf.seedOnBoot !== true) return
@@ -38,7 +44,12 @@ export class InitService implements OnApplicationBootstrap {
 
       this.logger.verbose("Seed service finished :)")
     } catch (error) {
-      this.logger.error("Seed service failed", error instanceof Error ? error.stack : error)
+      // Always pass a string as the second arg: Nest 12 structured logging would otherwise
+      // treat a non-Error object as params instead of part of the error entry.
+      this.logger.error(
+        "Seed service failed",
+        error instanceof Error ? (error.stack ?? error.message) : String(error),
+      )
       throw error
     }
   }

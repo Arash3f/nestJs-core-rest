@@ -75,6 +75,10 @@ export class PrismaService
    * Opens the database connection when the module starts, so an unreachable database fails
    * the boot instead of the first request. In development it also logs every query.
    *
+   * Runs in the `onModuleInit` phase, which always completes before any
+   * `onApplicationBootstrap` consumer (e.g. `InitService` seeding) — including under
+   * Nest 12's hierarchy-ordered hooks.
+   *
    * @returns A promise that resolves once the client is connected
    */
   async onModuleInit(): Promise<void> {

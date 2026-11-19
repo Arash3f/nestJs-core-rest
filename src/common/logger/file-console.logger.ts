@@ -37,8 +37,12 @@ export class FileConsoleLogger extends ConsoleLogger {
    * @param options - Log directory and Swagger path, see {@link FileConsoleLoggerOptions}.
    */
   constructor(logLevels: LogLevel[], options: FileConsoleLoggerOptions = {}) {
-    super()
-    this.setLogLevels(logLevels)
+    /**
+     * Nest 12 treats plain objects after the message as structured params by default.
+     * This logger's overrides still use the classic `(message, context?)` shape and mirror
+     * that same text to disk, so keep the pre-v12 behaviour.
+     */
+    super({ logLevels, structuredParams: false })
 
     const logDir = options.logDir ?? join(process.cwd(), "logs")
     if (!existsSync(logDir)) {

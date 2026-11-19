@@ -32,6 +32,10 @@ export class EventLoopMonitorService implements OnApplicationBootstrap, OnModule
   /**
    * Starts the watchdog timer (not under tests).
    *
+   * Independent of Prisma / Init seeding: only needs the in-memory request registry.
+   * Nest 12 may reorder hooks within a phase by hierarchy; this service has no
+   * cross-provider ordering requirement inside `onApplicationBootstrap`.
+   *
    * @returns void
    */
   onApplicationBootstrap(): void {

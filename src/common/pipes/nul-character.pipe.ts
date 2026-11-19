@@ -4,7 +4,7 @@ import { containsNulCharacter } from "@src/common/utils/nul-character.util"
 import { PrismaErrors } from "@src/modules/prisma/constants/errors"
 
 /** The handler arguments that carry client-supplied text. */
-const CHECKED_ARGUMENT_TYPES: ReadonlySet<ArgumentMetadata["type"]> = new Set([
+const CHECKED_ARGUMENT_TYPES: ReadonlySet<ArgumentMetadata<unknown>["type"]> = new Set([
   "body",
   "query",
   "param",
@@ -18,7 +18,7 @@ const CHECKED_ARGUMENT_TYPES: ReadonlySet<ArgumentMetadata["type"]> = new Set([
  * plain objects.
  */
 @Injectable()
-export class NulCharacterPipe implements PipeTransform {
+export class NulCharacterPipe implements PipeTransform<unknown, unknown> {
   /**
    * Checks one handler argument for NUL characters.
    *
@@ -29,7 +29,7 @@ export class NulCharacterPipe implements PipeTransform {
    *
    * @throws {AppException} PrismaErrors.NulCharacterNotAllowed - When a string or object key of a body, query or path argument contains a NUL character.
    */
-  transform(value: unknown, metadata: ArgumentMetadata): unknown {
+  transform(value: unknown, metadata: ArgumentMetadata<unknown>): unknown {
     if (!CHECKED_ARGUMENT_TYPES.has(metadata.type)) return value
     if (containsNulCharacter(value)) {
       throw new AppException(PrismaErrors.NulCharacterNotAllowed)
