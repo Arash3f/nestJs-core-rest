@@ -1,7 +1,18 @@
 import type { Type } from "@nestjs/common"
-// `DECORATORS` is not re-exported from the package root; this deep import is the only way to
-// reach the metadata keys, and it fails the build loudly if the path ever moves.
-import { DECORATORS } from "@nestjs/swagger/dist/constants"
+
+/**
+ * Swagger Reflect metadata keys used by `@ApiProperty` / `@ApiResponse`.
+ *
+ * @remarks
+ * NestJS Swagger 12 is ESM-only and no longer allows deep imports such as
+ * `@nestjs/swagger/dist/constants`. These string keys are part of swagger's stable
+ * metadata contract (`swagger/...`) and match the package's internal `DECORATORS`.
+ */
+const DECORATORS = {
+  API_RESPONSE: "swagger/apiResponse",
+  API_MODEL_PROPERTIES: "swagger/apiModelProperties",
+  API_MODEL_PROPERTIES_ARRAY: "swagger/apiModelPropertiesArray",
+} as const
 
 /**
  * A node of the whitelist tree derived from a response DTO.
