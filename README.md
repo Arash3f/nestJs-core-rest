@@ -80,7 +80,6 @@ src/
 |   |-- init/               Optional boot-time development seed
 |   |-- prisma/             Database client and reusable query/error helpers
 |   `-- user/               Profile and admin user management
-|-- tests/e2e/helpers/      End-to-end application and API-client helpers
 |-- app.exception.ts        Domain exception type
 |-- app.module.ts           Root dependency graph
 |-- app.setup.ts            Global pipes/filters/guards/interceptors, shared by main.ts and e2e
@@ -88,7 +87,9 @@ src/
 
 tests/
 |-- unit/                   Isolated services, guards, pipes, filters, and utilities
-`-- e2e/                    Auth, user, validation, and health HTTP scenarios
+`-- e2e/
+    |-- helpers/            Shared app bootstrap and API-client helpers
+    `-- *.e2e.spec.ts       Auth, user, validation, and health HTTP scenarios
 ```
 
 ## API

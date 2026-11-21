@@ -1,9 +1,9 @@
 import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
-import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils.js"
 import type { INestApplication } from "@nestjs/common"
 import axios from "axios"
 
-import { createE2eApp } from "@src/tests/e2e/helpers/e2e-app.js"
+import { createE2eApp } from "./helpers/e2e-app.js"
+import { TestApiCaller } from "./helpers/test-utils.js"
 
 describe("Health", () => {
   const api = new TestApiCaller()

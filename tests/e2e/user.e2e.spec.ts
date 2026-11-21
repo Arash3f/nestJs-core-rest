@@ -2,12 +2,12 @@ import { AuthErrors } from "@src/modules/auth/constants/errors.js"
 import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import type { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
-import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils.js"
 import type { INestApplication } from "@nestjs/common"
 import type { AxiosError } from "node_modules/axios/index.cjs"
 import type { CreateUserInput, UpdateUserInput } from "swagger/Api"
 
-import { createE2eApp } from "@src/tests/e2e/helpers/e2e-app.js"
+import { createE2eApp } from "./helpers/e2e-app.js"
+import { TestApiCaller } from "./helpers/test-utils.js"
 
 describe("User", () => {
   const api = new TestApiCaller()
