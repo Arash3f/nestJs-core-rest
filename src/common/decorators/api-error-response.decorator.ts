@@ -1,7 +1,7 @@
 import { applyDecorators } from "@nestjs/common"
 import { ApiResponse } from "@nestjs/swagger"
 import type { AppErrorDescriptor } from "@src/app.exception.js"
-import { AppExceptionResponseDto } from "@src/common/dto/error-response.dto.js"
+import { appExceptionResponseSchema } from "@src/common/dto/error-response.dto.js"
 
 /**
  * Groups errors by HTTP status code and creates Swagger documentation responses
@@ -43,7 +43,7 @@ export function apiErrorResponses(errors: AppErrorDescriptor[]) {
   const decorators = Object.entries(groupedErrors).map(([statusCode, errorGroup]) =>
     ApiResponse({
       status: Number(statusCode),
-      type: AppExceptionResponseDto,
+      standardSchema: appExceptionResponseSchema,
       example: errorGroup,
     }),
   )

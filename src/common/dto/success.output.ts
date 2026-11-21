@@ -1,9 +1,7 @@
-import { ApiResponseProperty } from "@nestjs/swagger"
+import { z } from "zod"
 
-/**
- * Data transfer object to Success Output
- */
-export class SuccessOutput {
-  @ApiResponseProperty({ type: Boolean })
-  success: boolean
-}
+export const successOutputSchema = z.object({
+  success: z.boolean(),
+})
+
+export type SuccessOutput = z.infer<typeof successOutputSchema>

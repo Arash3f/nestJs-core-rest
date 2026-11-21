@@ -1,12 +1,10 @@
-import { ApiProperty } from "@nestjs/swagger"
-import { IsString } from "class-validator"
+import { z } from "zod"
 
-export class LoginInput {
-  @ApiProperty({ type: String })
-  @IsString()
-  username: string
+export const loginInputSchema = z
+  .object({
+    username: z.string(),
+    password: z.string(),
+  })
+  .strict()
 
-  @ApiProperty({ type: String })
-  @IsString()
-  password: string
-}
+export type LoginInput = z.infer<typeof loginInputSchema>

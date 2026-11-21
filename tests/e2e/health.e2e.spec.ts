@@ -1,4 +1,4 @@
-import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils.js"
 import type { INestApplication } from "@nestjs/common"
 import axios from "axios"

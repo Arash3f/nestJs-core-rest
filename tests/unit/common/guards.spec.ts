@@ -1,5 +1,5 @@
 import type { ExecutionContext } from "@nestjs/common"
-import { JwtService } from "@nestjs/jwt"
+import type { JwtService } from "@nestjs/jwt"
 import { Role } from "@prisma/client"
 import { JwtTokenType } from "@src/common/types/request.type.js"
 import { AuthErrors } from "@src/modules/auth/constants/errors.js"
@@ -15,10 +15,10 @@ const contextFor = (req: unknown): ExecutionContext =>
 
 describe("IsLoggedInGuard", () => {
   let guard: IsLoggedInGuard
-  const mockPrisma = { users: { findUnique: jest.fn() } }
+  const mockPrisma = { users: { findUnique: vi.fn() } }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     guard = new IsLoggedInGuard(mockPrisma as never)
   })
 
@@ -58,10 +58,10 @@ describe("IsLoggedInGuard", () => {
 
 describe("IsAdminGuard", () => {
   let guard: IsAdminGuard
-  const mockPrisma = { users: { findUnique: jest.fn() } }
+  const mockPrisma = { users: { findUnique: vi.fn() } }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     guard = new IsAdminGuard(mockPrisma as never)
   })
 
@@ -109,17 +109,15 @@ describe("IsAdminGuard", () => {
 
 describe("TokenGuard", () => {
   let guard: TokenGuard
-  const mockJwt = { verify: jest.fn() }
+  const mockJwt = { verify: vi.fn() }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     guard = new TokenGuard(mockJwt as unknown as JwtService)
   })
 
   const requestWith = (token?: string) => ({
-    headers: {
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
+    headers: token ? { authorization: `Bearer ${token}` } : {},
   })
 
   it("returns true and leaves req.user unset when no token is present", () => {

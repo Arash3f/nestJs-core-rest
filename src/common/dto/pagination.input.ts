@@ -1,62 +1,32 @@
-import { ApiPropertyOptional } from "@nestjs/swagger"
-import { convertPaginationToPrismaFilter } from "@src/modules/prisma/utils/pagination.convert.js"
-import { IsBoolean, IsNumber, IsOptional, Max, Min } from "class-validator"
+import { booleanFromUnknown } from "@src/common/zod/coercions.js"
+import { z } from "zod"
+
+function optionalCoercedNumber(min: number, max?: number) {
+  const bounded = max === undefined ? z.number().min(min) : z.number().min(min).max(max)
+  return z.preprocess((value: unknown): unknown => {
+    if (value === undefined || value === null || value === "") return undefined
+    if (typeof value === "number") return value
+    if (typeof value !== "string") return value
+    const parsed = Number(value)
+    return Number.isNaN(parsed) ? value : parsed
+  }, bounded.optional())
+}
 
 /**
- * Data transfer object for Pagination Input
+ * Pagination fragment shared by list endpoints.
+ *
+ * Defaults (`take: 10`, `skip: 0`, `all: false`) are applied by
+ * `convertPaginationToPrismaFilter` when fields are omitted.
  */
-export class PaginationData {
-  @ApiPropertyOptional({
-    type: Number,
-    default: 10,
-    minimum: 0,
-    maximum: 200,
+export const paginationDataSchema = z
+  .object({
+    take: optionalCoercedNumber(0, 200),
+    skip: optionalCoercedNumber(0),
+    /**
+     * When `true`, skips pagination and returns every matching row (`take`/`skip` are ignored).
+     */
+    all: booleanFromUnknown.optional(),
   })
-  @IsOptional()
-  @Min(0)
-  @Max(200)
-  @IsNumber()
-  take?: number = 10
+  .strict()
 
-  @ApiPropertyOptional({
-    type: Number,
-    default: 0,
-    minimum: 0,
-  })
-  @IsOptional()
-  @Min(0)
-  @IsNumber()
-  skip?: number = 0
-
-  /**
-   * When `true`, skips pagination and returns every matching row (`take`/`skip` are ignored).
-   */
-  @ApiPropertyOptional({
-    type: Boolean,
-    default: false,
-    description:
-      "When true, skips paging and returns every matching record. take and skip are ignored.",
-  })
-  @IsOptional()
-  @IsBoolean()
-  all?: boolean = false
-
-  /**
-   * Prepares the final `{ take, skip }` object for a Prisma pagination filter.
-   * When `all` is true, returns an empty object so Prisma does not limit the result set.
-   *
-   * @returns a Prisma pagination fragment with the resolved `take` and `skip` values, or `{}` when `all` is true
-   * @example
-   * In User module --> service.ts
-   * ```ts
-   * const entity = this.prisma.users.findMany({
-   * 		where: whereClause,
-   * 		...input?.sortBy?.convertToPrismaFilter(Prisma.ModelName.Users),
-   * 		...input?.pagination?.convertToPrismaFilter()
-   * })
-   * ```
-   */
-  convertToPrismaFilter() {
-    return convertPaginationToPrismaFilter(this)
-  }
-}
+export type PaginationData = z.infer<typeof paginationDataSchema>

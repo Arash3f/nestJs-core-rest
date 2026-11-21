@@ -1,12 +1,8 @@
-import { ApiResponseProperty } from "@nestjs/swagger"
-import { IsJWT } from "class-validator"
+import { z } from "zod"
 
-export class LoginOutput {
-  @ApiResponseProperty({ type: String })
-  @IsJWT()
-  accessToken: string
+export const loginOutputSchema = z.object({
+  accessToken: z.jwt(),
+  refreshToken: z.jwt(),
+})
 
-  @ApiResponseProperty({ type: String })
-  @IsJWT()
-  refreshToken: string
-}
+export type LoginOutput = z.infer<typeof loginOutputSchema>

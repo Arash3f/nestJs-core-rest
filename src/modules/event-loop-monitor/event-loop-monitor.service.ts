@@ -1,4 +1,5 @@
-import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common"
+import type { OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common"
+import { Injectable, Logger } from "@nestjs/common"
 import { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import { EnvType } from "@src/modules/config/types/config.type.js"
 import {

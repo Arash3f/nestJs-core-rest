@@ -1,12 +1,9 @@
-import { ApiProperty } from "@nestjs/swagger"
+import { z } from "zod"
 
-export class HealthOutput {
-  @ApiProperty({ type: String, example: "ok" })
-  status: string
+export const healthOutputSchema = z.object({
+  status: z.string(),
+  database: z.string(),
+  timestamp: z.string(),
+})
 
-  @ApiProperty({ type: String, example: "ok" })
-  database: string
-
-  @ApiProperty({ type: String, example: "2026-01-01T00:00:00.000Z" })
-  timestamp: string
-}
+export type HealthOutput = z.infer<typeof healthOutputSchema>

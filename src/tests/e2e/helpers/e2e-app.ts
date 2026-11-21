@@ -43,7 +43,9 @@ export interface E2eContext {
 export async function createE2eApp(): Promise<E2eContext> {
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule,
-    createNestAppOptions({ logger: false }),
+    // `abortOnError: false` keeps the real DI/bootstrap error instead of `process.abort()`
+    // (exit 134), which hides the stack under Vitest workers.
+    createNestAppOptions({ logger: ["error"], abortOnError: false }),
   )
 
   const apiConfig = app.get(EnvConfigService)

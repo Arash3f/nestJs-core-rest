@@ -1,13 +1,11 @@
 import { HttpStatus } from "@nestjs/common"
 import type { AppErrorDescriptor } from "@src/app.exception.js"
 import { ModuleNames } from "@src/common/constants.js"
-import { ToTrimmedString } from "@src/common/decorators/to-trimmed-string.decorator.js"
-import { PaginationData } from "@src/common/dto/pagination.input.js"
 import { assertExclusiveFilters } from "@src/common/utils/assert-exclusive-filters.util.js"
 import { runWithConcurrency } from "@src/common/utils/concurrency.util.js"
 import { uniqueIds } from "@src/common/utils/unique-ids.util.js"
+import { trimmedString } from "@src/common/zod/coercions.js"
 import { convertPaginationToPrismaFilter } from "@src/modules/prisma/utils/pagination.convert.js"
-import { plainToInstance } from "class-transformer"
 
 describe("runWithConcurrency", () => {
   it("returns results in the order the tasks were given", async () => {
@@ -97,19 +95,14 @@ describe("assertExclusiveFilters", () => {
   })
 })
 
-describe("ToTrimmedString", () => {
-  class Payload {
-    @ToTrimmedString()
-    code: unknown
-  }
-
+describe("trimmedString", () => {
   it("trims strings and stringifies numbers", () => {
-    expect(plainToInstance(Payload, { code: "  A-1  " }).code).toBe("A-1")
-    expect(plainToInstance(Payload, { code: 42 }).code).toBe("42")
+    expect(trimmedString.parse("  A-1  ")).toBe("A-1")
+    expect(trimmedString.parse(42)).toBe("42")
   })
 
-  it("leaves other types untouched for the validator to reject", () => {
-    expect(plainToInstance(Payload, { code: true }).code).toBe(true)
+  it("rejects other types", () => {
+    expect(trimmedString.safeParse(true).success).toBe(false)
   })
 })
 
@@ -124,10 +117,5 @@ describe("convertPaginationToPrismaFilter", () => {
 
   it("returns an empty fragment when `all` is true", () => {
     expect(convertPaginationToPrismaFilter({ take: 5, skip: 5, all: true })).toEqual({})
-  })
-
-  it("is reachable through PaginationData.convertToPrismaFilter", () => {
-    const pagination = plainToInstance(PaginationData, { all: true })
-    expect(pagination.convertToPrismaFilter()).toEqual({})
   })
 })

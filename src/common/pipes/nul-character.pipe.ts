@@ -1,4 +1,5 @@
-import { ArgumentMetadata, Injectable, PipeTransform } from "@nestjs/common"
+import type { ArgumentMetadata, PipeTransform } from "@nestjs/common"
+import { Injectable } from "@nestjs/common"
 import { AppException } from "@src/app.exception.js"
 import { containsNulCharacter } from "@src/common/utils/nul-character.util.js"
 import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
@@ -14,7 +15,7 @@ const CHECKED_ARGUMENT_TYPES: ReadonlySet<ArgumentMetadata<unknown>["type"]> = n
  * Global pipe that refuses a request whose body, query or path parameters carry a NUL character.
  *
  * Postgres cannot store or compare one, so without this any route passing such a string to a
- * query fails with a 500. Registered before `ValidationPipe`, so it sees the parsed payload as
+ * query fails with a 500. Registered before `StandardSchemaValidationPipe`, so it sees the parsed payload as
  * plain objects.
  */
 @Injectable()

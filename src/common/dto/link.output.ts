@@ -1,12 +1,7 @@
-import { ApiResponseProperty } from "@nestjs/swagger"
+import { z } from "zod"
 
-/**
- * Data transfers object to Link Output
- */
-export class LinkOutput {
-  /**
-   * response url link field
-   */
-  @ApiResponseProperty({ type: String })
-  url: string
-}
+export const linkOutputSchema = z.object({
+  url: z.string(),
+})
+
+export type LinkOutput = z.infer<typeof linkOutputSchema>

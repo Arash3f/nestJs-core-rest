@@ -2,10 +2,10 @@
   "$schema": "https://swc.rs/schema.json",
   "sourceMaps": true,
   "module": {
-    "type": "commonjs"
+    "type": "es6"
   },
   "jsc": {
-    "target": "es2021",
+    "target": "es2022",
     "parser": {
       "syntax": "typescript",
       "decorators": true,

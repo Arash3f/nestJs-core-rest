@@ -98,6 +98,7 @@ jobs:
 
       - name: Run tests with coverage
         run: pnpm run test:cov
+        # Vitest + SWC; suites run serially so e2e apps do not collide on SERVER_PORT
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4

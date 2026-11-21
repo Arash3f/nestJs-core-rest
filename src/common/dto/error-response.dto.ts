@@ -1,56 +1,20 @@
-import { ApiProperty } from "@nestjs/swagger"
 import { ModuleNames } from "@src/common/constants.js"
+import { z } from "zod"
 
 /**
- * Data transfers object to Exception
+ * Shape of domain / HTTP error bodies returned by {@link CoreExceptionFilter}.
+ * Used for OpenAPI documentation of error responses.
  */
-export class AppExceptionResponseDto {
-  @ApiProperty({
-    description: "HTTP status code",
-  })
-  statusCode: number
+export const appExceptionResponseSchema = z.object({
+  statusCode: z.number(),
+  message: z.string(),
+  persianTranslation: z.string(),
+  developerMessage: z.string().optional(),
+  code: z.number(),
+  errorCode: z.string().optional(),
+  module: z.enum(ModuleNames),
+  timestamp: z.string(),
+  path: z.string(),
+})
 
-  @ApiProperty({
-    description: "Error message in English",
-  })
-  message: string
-
-  @ApiProperty({
-    description: "Error message in Persian",
-  })
-  persianTranslation: string
-
-  @ApiProperty({
-    description: "Detailed error message for developers",
-    required: false,
-  })
-  developerMessage?: string
-
-  @ApiProperty({
-    description: "Module special error code",
-  })
-  code: number
-
-  @ApiProperty({
-    description: "Stable machine-readable error identifier (e.g. UserModule.1)",
-    required: false,
-  })
-  errorCode?: string
-
-  @ApiProperty({
-    description: "Module where error occurred",
-    enum: ModuleNames,
-  })
-  module: ModuleNames
-
-  @ApiProperty({
-    description: "Timestamp of the error",
-    example: "2024-01-01T10:00:00.000Z",
-  })
-  timestamp: string
-
-  @ApiProperty({
-    description: "Request path",
-  })
-  path: string
-}
+export type AppExceptionResponseDto = z.infer<typeof appExceptionResponseSchema>

@@ -1,16 +1,6 @@
-import { ToBoolean, ToNumber } from "@src/modules/config/transforms.js"
+import { booleanFromUnknown, numberFromUnknown } from "@src/common/zod/coercions.js"
 import { EnvType } from "@src/modules/config/types/config.type.js"
-import {
-  IsBoolean,
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Max,
-  Min,
-  MinLength,
-} from "class-validator"
+import { z } from "zod"
 
 /** Shortest `JWT_SECRET` accepted — a shorter signing key is trivially brute-forced. */
 export const JWT_SECRET_MIN_LENGTH = 16
@@ -20,112 +10,53 @@ export const DATABASE_POOL_MAX_MIN = 1
 export const DATABASE_POOL_MAX_MAX = 200
 export const DATABASE_POOL_MAX_DEFAULT = 10
 
-export class EnvConfigModel {
-  @IsString()
-  SWAGGER_DOCS_PATH: string
-
-  @IsString()
-  SWAGGER_PATH: string
-
-  @IsString()
-  SWAGGER_TITLE: string
-
-  @IsString()
-  SWAGGER_DESCRIPTION: string
-
-  @IsString()
-  CORS_ORIGINS: string
-
-  @IsNumber()
-  @ToNumber()
-  SERVER_PORT: number
-
-  @IsString()
-  @MinLength(JWT_SECRET_MIN_LENGTH)
-  JWT_SECRET: string
-
-  @IsNumber()
-  @ToNumber()
-  JWT_ACCESS_EXPIRE: number
-
-  @IsNumber()
-  @ToNumber()
-  JWT_REFRESH_EXPIRE: number
-
-  @IsString()
-  DATABASE_CONNECTION_URL: string
-
-  @IsString()
-  SERVER_ADDRESS: string
-
-  @IsString()
-  DATABASE_NAME: string
-
-  @IsString()
-  DATABASE_USERNAME: string
-
-  @IsString()
-  DATABASE_PASSWORD: string
-
-  @IsString()
-  DATABASE_PORT: string
-
-  @IsString()
-  DATABASE_HOST: string
-
+/**
+ * Runtime schema for process environment variables.
+ *
+ * All values arrive as strings from `process.env`; coercions live in the schema so callers
+ * receive typed numbers/booleans after {@link validateEnv}.
+ */
+export const envConfigSchema = z.object({
+  SWAGGER_DOCS_PATH: z.string(),
+  SWAGGER_PATH: z.string(),
+  SWAGGER_TITLE: z.string(),
+  SWAGGER_DESCRIPTION: z.string(),
+  CORS_ORIGINS: z.string(),
+  SERVER_PORT: numberFromUnknown,
+  JWT_SECRET: z.string().min(JWT_SECRET_MIN_LENGTH),
+  JWT_ACCESS_EXPIRE: numberFromUnknown,
+  JWT_REFRESH_EXPIRE: numberFromUnknown,
+  DATABASE_CONNECTION_URL: z.string(),
+  SERVER_ADDRESS: z.string(),
+  DATABASE_NAME: z.string(),
+  DATABASE_USERNAME: z.string(),
+  DATABASE_PASSWORD: z.string(),
+  DATABASE_PORT: z.string(),
+  DATABASE_HOST: z.string(),
   /**
    * Upper bound of the `pg` connection pool. Optional — `EnvConfigService.databaseConfig` falls
    * back to `DATABASE_POOL_MAX_DEFAULT`; keep instances x pool below the server's `max_connections`.
    */
-  @IsOptional()
-  @IsInt()
-  @Min(DATABASE_POOL_MAX_MIN)
-  @Max(DATABASE_POOL_MAX_MAX)
-  @ToNumber()
-  DATABASE_POOL_MAX?: number
+  DATABASE_POOL_MAX: z.preprocess((value: unknown): unknown => {
+    if (value === undefined || value === null || value === "") return undefined
+    if (typeof value === "number") return value
+    if (typeof value !== "string") return value
+    const parsed = Number(value)
+    return Number.isNaN(parsed) ? value : parsed
+  }, z.number().int().min(DATABASE_POOL_MAX_MIN).max(DATABASE_POOL_MAX_MAX).optional()),
+  NODE_ENV: z.enum(EnvType),
+  SEED_ON_BOOT: booleanFromUnknown,
+  SUPER_USER_USERNAME: z.string(),
+  SUPER_USER_NAME: z.string(),
+  SUPER_USER_PASSWORD: z.string(),
+  MEMBER_USER_USERNAME: z.string(),
+  MEMBER_USER_NAME: z.string(),
+  MEMBER_USER_PASSWORD: z.string(),
+  PASSWORD_HASH_MEMORY_COST: numberFromUnknown,
+  PASSWORD_HASH_TIME_COST: numberFromUnknown,
+  PASSWORD_HASH_PARALLELISM: numberFromUnknown,
+  THROTTLE_TTL_MS: numberFromUnknown,
+  THROTTLE_LIMIT: numberFromUnknown,
+})
 
-  @IsEnum(EnvType)
-  NODE_ENV: EnvType
-
-  @IsBoolean()
-  @ToBoolean()
-  SEED_ON_BOOT: boolean
-
-  @IsString()
-  SUPER_USER_USERNAME: string
-
-  @IsString()
-  SUPER_USER_NAME: string
-
-  @IsString()
-  SUPER_USER_PASSWORD: string
-
-  @IsString()
-  MEMBER_USER_USERNAME: string
-
-  @IsString()
-  MEMBER_USER_NAME: string
-
-  @IsString()
-  MEMBER_USER_PASSWORD: string
-
-  @IsNumber()
-  @ToNumber()
-  PASSWORD_HASH_MEMORY_COST: number
-
-  @IsNumber()
-  @ToNumber()
-  PASSWORD_HASH_TIME_COST: number
-
-  @IsNumber()
-  @ToNumber()
-  PASSWORD_HASH_PARALLELISM: number
-
-  @IsNumber()
-  @ToNumber()
-  THROTTLE_TTL_MS: number
-
-  @IsNumber()
-  @ToNumber()
-  THROTTLE_LIMIT: number
-}
+export type EnvConfigModel = z.infer<typeof envConfigSchema>

@@ -31,7 +31,17 @@ interface HotModule {
     data?: HotModuleData
   }
 }
-declare const module: HotModule
+
+/**
+ * Resolves the bundler-injected `module.hot` bag when present.
+ *
+ * Plain Node ESM has no `module` binding, so a bare `module.hot` reference throws at boot
+ * outside Rspack/webpack HMR. The HMR runtime attaches `module` on `globalThis`.
+ */
+function getHotModule(): HotModule | undefined {
+  const candidate = (globalThis as typeof globalThis & { module?: HotModule }).module
+  return candidate?.hot ? candidate : undefined
+}
 
 /**
  * Serializes native `BigInt` values as JSON numbers.
@@ -56,14 +66,16 @@ function installBigIntJsonSerializer() {
 async function bootstrap() {
   installBigIntJsonSerializer()
 
-  if (module.hot?.data?.closePromise) {
-    await module.hot.data.closePromise
+  const hotModule = getHotModule()
+
+  if (hotModule?.hot?.data?.closePromise) {
+    await hotModule.hot.data.closePromise
   }
 
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule,
     createNestAppOptions({
-      forceCloseConnections: Boolean(module.hot),
+      forceCloseConnections: Boolean(hotModule?.hot),
     }),
   )
   const configService = app.get(EnvConfigService)
@@ -79,9 +91,9 @@ async function bootstrap() {
   /**
    * HMR support (development only, Rspack hot-poll).
    */
-  if (module.hot) {
-    module.hot.accept()
-    module.hot.dispose((data) => {
+  if (hotModule?.hot) {
+    hotModule.hot.accept()
+    hotModule.hot.dispose((data) => {
       data.closePromise = app.close()
     })
   }

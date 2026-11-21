@@ -1,19 +1,38 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from "@nestjs/common"
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+  SerializeOptions,
+  UseGuards,
+} from "@nestjs/common"
+import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 import { apiErrorResponses } from "@src/common/decorators/api-error-response.decorator.js"
 import { GetUserId } from "@src/common/decorators/get-user-id.decorator.js"
-import { SuccessOutput } from "@src/common/dto/success.output.js"
+import { type SuccessOutput, successOutputSchema } from "@src/common/dto/success.output.js"
 import { IsAdminGuard } from "@src/common/guards/is-admin.guard.js"
 import { IsLoggedInGuard } from "@src/common/guards/is-logged-in.guard.js"
-import { ParseUUIDPipe } from "@src/common/pipes/uuid.pipe.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
-import { CreateUserInput } from "@src/modules/user/dto/create-user.input.js"
-import { ReadUserQuery } from "@src/modules/user/dto/read-user.input.js"
-import { ReadUserOutput } from "@src/modules/user/dto/read-user.output.js"
-import { UpdateMeInput } from "@src/modules/user/dto/update-me.input.js"
-import { UpdateUserInput } from "@src/modules/user/dto/update-user.input.js"
-import { UserModel } from "@src/modules/user/model/user.model.js"
+import {
+  type CreateUserInput,
+  createUserInputSchema,
+} from "@src/modules/user/dto/create-user.input.js"
+import { type ReadUserQuery, readUserQuerySchema } from "@src/modules/user/dto/read-user.input.js"
+import {
+  type ReadUserOutput,
+  readUserOutputSchema,
+} from "@src/modules/user/dto/read-user.output.js"
+import { type UpdateMeInput, updateMeInputSchema } from "@src/modules/user/dto/update-me.input.js"
+import {
+  type UpdateUserInput,
+  updateUserInputSchema,
+} from "@src/modules/user/dto/update-user.input.js"
+import { type UserModel, userModelSchema } from "@src/modules/user/model/user.model.js"
 import { UserService } from "@src/modules/user/user.service.js"
+import { z } from "zod"
 
 /**
  * User Controller
@@ -39,9 +58,10 @@ export class UserController {
     description: "return the requester informations by requester Token",
   })
   @ApiResponse({
-    type: UserModel,
+    standardSchema: userModelSchema,
     status: 200,
   })
+  @SerializeOptions({ schema: userModelSchema })
   @UseGuards(IsLoggedInGuard)
   @apiErrorResponses([UserErrors.UserNotFound])
   async me(@GetUserId() requesterId: string): Promise<UserModel> {
@@ -61,17 +81,17 @@ export class UserController {
     summary: "Update my own profile",
     description: "Lets any logged-in user update their own name/username (not role or active).",
   })
-  @ApiBody({ type: UpdateMeInput })
   @ApiResponse({
-    type: UserModel,
+    standardSchema: userModelSchema,
     status: 200,
   })
+  @SerializeOptions({ schema: userModelSchema })
   @UseGuards(IsLoggedInGuard)
   @apiErrorResponses([UserErrors.UserNotFound])
   @apiErrorResponses([UserErrors.UsernameIsDuplicated])
   async updateMe(
     @GetUserId() requesterId: string,
-    @Body() data: UpdateMeInput,
+    @Body({ schema: updateMeInputSchema }) data: UpdateMeInput,
   ): Promise<UserModel> {
     return await this.userService.updateMe(requesterId, data)
   }
@@ -88,14 +108,16 @@ export class UserController {
     summary: "Create new user",
     description: "Takes the user's information and after validate the information create new User",
   })
-  @ApiBody({ type: CreateUserInput })
   @ApiResponse({
-    type: UserModel,
+    standardSchema: userModelSchema,
     status: 201,
   })
+  @SerializeOptions({ schema: userModelSchema })
   @UseGuards(IsAdminGuard)
   @apiErrorResponses([UserErrors.UsernameIsDuplicated])
-  async createUser(@Body() data: CreateUserInput): Promise<UserModel> {
+  async createUser(
+    @Body({ schema: createUserInputSchema }) data: CreateUserInput,
+  ): Promise<UserModel> {
     return await this.userService.createUser(data)
   }
 
@@ -111,11 +133,14 @@ export class UserController {
     description: "Returns users matching the optional query filters, with pagination and sorting.",
   })
   @ApiResponse({
-    type: ReadUserOutput,
+    standardSchema: readUserOutputSchema,
     status: 200,
   })
+  @SerializeOptions({ schema: readUserOutputSchema })
   @UseGuards(IsAdminGuard)
-  async readUsers(@Query() query: ReadUserQuery): Promise<ReadUserOutput> {
+  async readUsers(
+    @Query({ schema: readUserQuerySchema }) query: ReadUserQuery,
+  ): Promise<ReadUserOutput> {
     return await this.userService.readUsers(query)
   }
 
@@ -131,15 +156,17 @@ export class UserController {
     summary: "Updated user",
     description: "Takes the necessary information for update user and sends the updated use",
   })
-  @ApiBody({ type: UpdateUserInput })
   @ApiResponse({
-    type: UserModel,
+    standardSchema: userModelSchema,
     status: 200,
   })
+  @SerializeOptions({ schema: userModelSchema })
   @UseGuards(IsAdminGuard)
   @apiErrorResponses([UserErrors.UserNotFound])
   @apiErrorResponses([UserErrors.UsernameIsDuplicated])
-  async updateUser(@Body() data: UpdateUserInput): Promise<UserModel> {
+  async updateUser(
+    @Body({ schema: updateUserInputSchema }) data: UpdateUserInput,
+  ): Promise<UserModel> {
     return await this.userService.updateUser(data)
   }
 
@@ -156,12 +183,13 @@ export class UserController {
     description: "Soft-deletes the user identified by the path id (sets active to false).",
   })
   @ApiResponse({
-    type: SuccessOutput,
+    standardSchema: successOutputSchema,
     status: 200,
   })
+  @SerializeOptions({ schema: successOutputSchema })
   @UseGuards(IsAdminGuard)
   @apiErrorResponses([UserErrors.UserNotFound])
-  async deleteUser(@Param("id", ParseUUIDPipe) id: string): Promise<SuccessOutput> {
+  async deleteUser(@Param("id", { schema: z.uuid() }) id: string): Promise<SuccessOutput> {
     return await this.userService.deleteUser({ id })
   }
 }

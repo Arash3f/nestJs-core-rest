@@ -1,8 +1,9 @@
-import { ApiProperty } from "@nestjs/swagger"
-import { IsJWT } from "class-validator"
+import { z } from "zod"
 
-export class RefreshTokenInput {
-  @ApiProperty({ type: String })
-  @IsJWT()
-  refreshToken: string
-}
+export const refreshTokenInputSchema = z
+  .object({
+    refreshToken: z.jwt(),
+  })
+  .strict()
+
+export type RefreshTokenInput = z.infer<typeof refreshTokenInputSchema>

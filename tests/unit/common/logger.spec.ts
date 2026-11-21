@@ -81,7 +81,7 @@ describe("FileConsoleLogger", () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     rmSync(logDir, { recursive: true, force: true })
   })
 
@@ -89,8 +89,8 @@ describe("FileConsoleLogger", () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 50))
 
   it("mirrors errors to the unnatural file unless they are routine noise", async () => {
-    jest.spyOn(process.stdout, "write").mockImplementation(() => true)
-    jest.spyOn(process.stderr, "write").mockImplementation(() => true)
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true)
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true)
     const logger = new FileConsoleLogger(["log", "error"], { logDir })
 
     logger.log("booted")

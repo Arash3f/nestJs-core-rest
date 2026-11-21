@@ -1,20 +1,41 @@
-import { Body, Controller, HttpCode, HttpStatus, Patch, Post, UseGuards } from "@nestjs/common"
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  SerializeOptions,
+  UseGuards,
+} from "@nestjs/common"
+import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 import { ThrottlerGuard } from "@nestjs/throttler"
 import { apiErrorResponses } from "@src/common/decorators/api-error-response.decorator.js"
 import { GetUserId } from "@src/common/decorators/get-user-id.decorator.js"
-import { SuccessOutput } from "@src/common/dto/success.output.js"
+import { type SuccessOutput, successOutputSchema } from "@src/common/dto/success.output.js"
 import { IsAdminGuard } from "@src/common/guards/is-admin.guard.js"
 import { IsLoggedInGuard } from "@src/common/guards/is-logged-in.guard.js"
 import { AuthService } from "@src/modules/auth/auth.service.js"
 import { AuthErrors } from "@src/modules/auth/constants/errors.js"
-import { ChangeMyPasswordInput } from "@src/modules/auth/dto/change-my-password.input.js"
-import { ChangePasswordInput } from "@src/modules/auth/dto/change-password.input.js"
-import { LoginInput } from "@src/modules/auth/dto/login.input.js"
-import { LoginOutput } from "@src/modules/auth/dto/login.output.js"
-import { RefreshTokenInput } from "@src/modules/auth/dto/refresh-token.input.js"
-import { RefreshTokenOutput } from "@src/modules/auth/dto/refresh-token.output.js"
-import { RegisterInput } from "@src/modules/auth/dto/register.input.js"
+import {
+  type ChangeMyPasswordInput,
+  changeMyPasswordInputSchema,
+} from "@src/modules/auth/dto/change-my-password.input.js"
+import {
+  type ChangePasswordInput,
+  changePasswordInputSchema,
+} from "@src/modules/auth/dto/change-password.input.js"
+import { type LoginInput, loginInputSchema } from "@src/modules/auth/dto/login.input.js"
+import { type LoginOutput, loginOutputSchema } from "@src/modules/auth/dto/login.output.js"
+import {
+  type RefreshTokenInput,
+  refreshTokenInputSchema,
+} from "@src/modules/auth/dto/refresh-token.input.js"
+import {
+  type RefreshTokenOutput,
+  refreshTokenOutputSchema,
+} from "@src/modules/auth/dto/refresh-token.output.js"
+import { type RegisterInput, registerInputSchema } from "@src/modules/auth/dto/register.input.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
 
 @ApiTags("Auth")
@@ -28,10 +49,10 @@ export class AuthController {
     operationId: "logIn",
     summary: "Login user",
   })
-  @ApiBody({ type: LoginInput })
   @apiErrorResponses([AuthErrors.IncorrectUsernameOrPassword])
-  @ApiResponse({ type: LoginOutput, status: 201 })
-  async logIn(@Body() data: LoginInput): Promise<LoginOutput> {
+  @ApiResponse({ standardSchema: loginOutputSchema, status: 201 })
+  @SerializeOptions({ schema: loginOutputSchema })
+  async logIn(@Body({ schema: loginInputSchema }) data: LoginInput): Promise<LoginOutput> {
     return await this.authService.logIn(data)
   }
 
@@ -44,10 +65,10 @@ export class AuthController {
     description:
       "Public self-registration. Always creates a Member and returns tokens (auto-login).",
   })
-  @ApiBody({ type: RegisterInput })
   @apiErrorResponses([UserErrors.UsernameIsDuplicated])
-  @ApiResponse({ type: LoginOutput, status: 201 })
-  async register(@Body() data: RegisterInput): Promise<LoginOutput> {
+  @ApiResponse({ standardSchema: loginOutputSchema, status: 201 })
+  @SerializeOptions({ schema: loginOutputSchema })
+  async register(@Body({ schema: registerInputSchema }) data: RegisterInput): Promise<LoginOutput> {
     return await this.authService.register(data)
   }
 
@@ -56,7 +77,8 @@ export class AuthController {
     operationId: "logout",
     summary: "logout user",
   })
-  @ApiResponse({ type: SuccessOutput, status: 201 })
+  @ApiResponse({ standardSchema: successOutputSchema, status: 201 })
+  @SerializeOptions({ schema: successOutputSchema })
   @UseGuards(IsLoggedInGuard)
   async logout(@GetUserId() currentUserId: string): Promise<SuccessOutput> {
     return await this.authService.logout(currentUserId)
@@ -67,11 +89,11 @@ export class AuthController {
     operationId: "changePassword",
     summary: "Update user password",
   })
-  @ApiBody({ type: ChangePasswordInput })
-  @ApiResponse({ type: SuccessOutput, status: 200 })
+  @ApiResponse({ standardSchema: successOutputSchema, status: 200 })
+  @SerializeOptions({ schema: successOutputSchema })
   @apiErrorResponses([UserErrors.UserNotFound])
   @UseGuards(IsAdminGuard)
-  async changePassword(@Body() data: ChangePasswordInput) {
+  async changePassword(@Body({ schema: changePasswordInputSchema }) data: ChangePasswordInput) {
     return await this.authService.changePassword(data)
   }
 
@@ -82,13 +104,13 @@ export class AuthController {
     description:
       "Self-service password change. Requires the current password before applying the new one.",
   })
-  @ApiBody({ type: ChangeMyPasswordInput })
-  @ApiResponse({ type: SuccessOutput, status: 200 })
+  @ApiResponse({ standardSchema: successOutputSchema, status: 200 })
+  @SerializeOptions({ schema: successOutputSchema })
   @apiErrorResponses([UserErrors.UserNotFound, AuthErrors.IncorrectCurrentPassword])
   @UseGuards(IsLoggedInGuard)
   async changeMyPassword(
     @GetUserId() requesterId: string,
-    @Body() data: ChangeMyPasswordInput,
+    @Body({ schema: changeMyPasswordInputSchema }) data: ChangeMyPasswordInput,
   ): Promise<SuccessOutput> {
     return await this.authService.changeMyPassword(requesterId, data)
   }
@@ -99,10 +121,12 @@ export class AuthController {
     operationId: "refreshToken",
     summary: "refresh token",
   })
-  @ApiBody({ type: RefreshTokenInput })
-  @ApiResponse({ type: RefreshTokenOutput, status: 201 })
+  @ApiResponse({ standardSchema: refreshTokenOutputSchema, status: 201 })
+  @SerializeOptions({ schema: refreshTokenOutputSchema })
   @apiErrorResponses([AuthErrors.UserIsNotAuthorized, AuthErrors.InValidRefreshToken])
-  async refresh(@Body() input: RefreshTokenInput) {
+  async refresh(
+    @Body({ schema: refreshTokenInputSchema }) input: RefreshTokenInput,
+  ): Promise<RefreshTokenOutput> {
     return await this.authService.refreshToken(input)
   }
 }

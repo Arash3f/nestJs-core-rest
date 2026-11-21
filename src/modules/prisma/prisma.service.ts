@@ -2,7 +2,8 @@ import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common"
 import { Injectable, Logger } from "@nestjs/common"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { Prisma, PrismaClient } from "@prisma/client"
-import { AppErrorDescriptor, AppException } from "@src/app.exception.js"
+import type { AppErrorDescriptor } from "@src/app.exception.js"
+import { AppException } from "@src/app.exception.js"
 import { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import { EnvType } from "@src/modules/config/types/config.type.js"
 import {
@@ -13,7 +14,7 @@ import {
   PRISMA_NOT_FOUND,
 } from "@src/modules/prisma/constants/const.js"
 import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
-import {
+import type {
   DriverAdapterCause,
   PrismaConstraintErrorMapping,
   PrismaDuplicatedError,

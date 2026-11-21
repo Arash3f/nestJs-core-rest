@@ -23,7 +23,7 @@ export async function runWithConcurrency<T>(
   tasks: ReadonlyArray<() => Promise<T>>,
   limit: number,
 ): Promise<T[]> {
-  const results = new Array<T>(tasks.length)
+  const results = Array.from({ length: tasks.length }) as T[]
   const workerCount = Math.min(Math.max(1, limit), tasks.length)
   let cursor = 0
 

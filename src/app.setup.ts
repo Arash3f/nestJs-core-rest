@@ -1,11 +1,14 @@
-import { Logger, ValidationPipe } from "@nestjs/common"
+import {
+  Logger,
+  StandardSchemaSerializerInterceptor,
+  StandardSchemaValidationPipe,
+} from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
 import { JwtService } from "@nestjs/jwt"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { CoreExceptionFilter } from "@src/common/filters/core-exception.filter.js"
 import { TokenGuard } from "@src/common/guards/token.guard.js"
 import { LoggingInterceptor } from "@src/common/interceptors/logging.interceptor.js"
-import { ResponseWhitelistInterceptor } from "@src/common/interceptors/response-whitelist.interceptor.js"
 import type { FileConsoleLogger } from "@src/common/logger/file-console.logger.js"
 import { NulCharacterPipe } from "@src/common/pipes/nul-character.pipe.js"
 import { EnvConfigService } from "@src/modules/config/env-config.service.js"
@@ -46,9 +49,9 @@ export function configureApp(app: NestExpressApplication, fileLogger?: FileConso
   if (fileLogger && configService.nodeEnv === EnvType.Development) {
     app.useGlobalInterceptors(new LoggingInterceptor(fileLogger))
   }
-  // Registered after `LoggingInterceptor`: Nest runs response pipes in reverse registration order,
-  // so the log records the pruned body the client actually receives.
-  app.useGlobalInterceptors(new ResponseWhitelistInterceptor(app.get(Reflector)))
+  // Registered after `LoggingInterceptor`: Nest runs response interceptors in reverse registration
+  // order, so the log records the pruned body the client actually receives.
+  app.useGlobalInterceptors(new StandardSchemaSerializerInterceptor(app.get(Reflector)))
   setupCors(app, configService)
 
   /**
@@ -89,19 +92,12 @@ function setupSecurityHeaders(app: NestExpressApplication) {
  * - `CoreExceptionFilter` normalizes every thrown error into one response shape.
  * - `NulCharacterPipe` runs first and refuses any body/query/param holding a NUL character,
  *   which Postgres cannot store (it would otherwise surface as a 500).
- * - `transform: true` converts input payloads to DTO instances/types.
- * - `whitelist` + `forbidNonWhitelisted` reject properties the DTO does not declare.
+ * - `StandardSchemaValidationPipe` validates parameters that declare a Standard Schema
+ *   (Zod) via `@Body({ schema })` / `@Query({ schema })` / `@Param(..., { schema })`.
  */
 function setupGlobalPipesAndFilters(app: NestExpressApplication, configService: EnvConfigService) {
   app.useGlobalFilters(new CoreExceptionFilter(configService))
-  app.useGlobalPipes(
-    new NulCharacterPipe(),
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
-  )
+  app.useGlobalPipes(new NulCharacterPipe(), new StandardSchemaValidationPipe())
 }
 
 /**

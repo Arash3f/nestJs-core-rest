@@ -1,70 +1,33 @@
-import { ApiPropertyOptional } from "@nestjs/swagger"
 import { Role } from "@prisma/client"
-import { ToBoolean, ToNumber } from "@src/modules/config/transforms.js"
-import {
-  IsBoolean,
-  IsEnum,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  Min,
-} from "class-validator"
+import { booleanFromUnknown } from "@src/common/zod/coercions.js"
+import { z } from "zod"
+
+function optionalCoercedNumber(min: number, max?: number) {
+  const bounded = max === undefined ? z.number().min(min) : z.number().min(min).max(max)
+  return z.preprocess((value: unknown): unknown => {
+    if (value === undefined || value === null || value === "") return undefined
+    if (typeof value === "number") return value
+    if (typeof value !== "string") return value
+    const parsed = Number(value)
+    return Number.isNaN(parsed) ? value : parsed
+  }, bounded.optional())
+}
 
 /**
  * Query parameters for listing users (`GET /user`).
  */
-export class ReadUserQuery {
-  @ApiPropertyOptional({ type: String })
-  @IsOptional()
-  @IsUUID()
-  id?: string
+export const readUserQuerySchema = z
+  .object({
+    id: z.uuid().optional(),
+    username: z.string().optional(),
+    name: z.string().optional(),
+    role: z.enum(Role).optional(),
+    active: booleanFromUnknown.optional(),
+    take: optionalCoercedNumber(0, 200),
+    skip: optionalCoercedNumber(0),
+    sortField: z.string().optional(),
+    sortDescending: booleanFromUnknown.optional(),
+  })
+  .strict()
 
-  @ApiPropertyOptional({ type: String })
-  @IsOptional()
-  @IsString()
-  username?: string
-
-  @ApiPropertyOptional({ type: String })
-  @IsOptional()
-  @IsString()
-  name?: string
-
-  @ApiPropertyOptional({ enum: Role })
-  @IsOptional()
-  @IsEnum(Role)
-  role?: Role
-
-  @ApiPropertyOptional({ type: Boolean })
-  @IsOptional()
-  @ToBoolean()
-  @IsBoolean()
-  active?: boolean
-
-  @ApiPropertyOptional({ type: Number, default: 10, minimum: 0, maximum: 200 })
-  @IsOptional()
-  @ToNumber()
-  @Min(0)
-  @Max(200)
-  @IsNumber()
-  take?: number
-
-  @ApiPropertyOptional({ type: Number, default: 0, minimum: 0 })
-  @IsOptional()
-  @ToNumber()
-  @Min(0)
-  @IsNumber()
-  skip?: number
-
-  @ApiPropertyOptional({ type: String })
-  @IsOptional()
-  @IsString()
-  sortField?: string
-
-  @ApiPropertyOptional({ type: Boolean, default: true })
-  @IsOptional()
-  @ToBoolean()
-  @IsBoolean()
-  sortDescending?: boolean
-}
+export type ReadUserQuery = z.infer<typeof readUserQuerySchema>

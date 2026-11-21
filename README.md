@@ -23,7 +23,7 @@ and unit/end-to-end tests.
 - Strict DTO validation with transformation, allow-listing, rejection of unknown properties, and bounded password length (8–128).
 - Prisma helpers for bounded pagination (with an `all` escape hatch), schema-validated sorting and a
   stable default order (creation column, then `id`), plus a constraint-aware Prisma error mapper.
-- Response whitelisting: a route only emits the fields its response DTO documents.
+- Response serialization: a route only emits the fields its Zod response schema documents.
 - `helmet` security headers, a global NUL-character guard, and a 10 MB request body limit.
 - Daily log files with a separate `unnatural-errors` file, redacted request logging, and an
   event-loop watchdog that names the requests running when the loop stalled.
@@ -32,7 +32,7 @@ and unit/end-to-end tests.
 - A committed generated API client, ready for tests and frontend consumption after cloning.
 - Auth endpoint throttling, database-backed health checks, boot-time development seeding, Docker
   Compose for development, and a multi-stage, non-root production image.
-- Jest unit and HTTP end-to-end coverage.
+- Vitest unit and HTTP end-to-end coverage.
 
 ## Technology
 
@@ -44,10 +44,10 @@ and unit/end-to-end tests.
 | Database | PostgreSQL 15+ |
 | Data access | Prisma 7 with the PostgreSQL driver adapter |
 | Authentication | NestJS JWT and Argon2id |
-| Validation | class-validator and class-transformer |
+| Validation | Zod 4 via Nest `StandardSchemaValidationPipe` |
 | API documentation | NestJS Swagger / OpenAPI |
-| Testing | Jest, ts-jest, Axios |
-| Tooling | pnpm, ESLint, Prettier, Husky, lint-staged |
+| Testing | Vitest, SWC, Axios |
+| Tooling | pnpm, oxlint, Prettier, Husky, lint-staged |
 
 ## Architecture
 
@@ -56,12 +56,12 @@ HTTP request
   -> helmet headers, body parsers (10 MB)
   -> global TokenGuard (optional JWT authentication, access tokens only)
   -> route guard (logged-in or admin authorization)
-  -> global NulCharacterPipe, then ValidationPipe
+  -> global NulCharacterPipe, then StandardSchemaValidationPipe (Zod)
   -> controller
   -> service
   -> PrismaService
   -> PostgreSQL
-  <- ResponseWhitelistInterceptor (drops fields the response DTO does not declare)
+  <- StandardSchemaSerializerInterceptor (keeps only fields the response schema declares)
 
 Any exception
   -> CoreExceptionFilter (logs it with the redacted request)
@@ -163,9 +163,9 @@ generic production message. Every error is still logged in full (with the reques
 redacted body) to `logs/app-YYYY-MM-DD.log`; errors that are not routine noise (401s from the auth
 module, root and Swagger-scanner 404s) are also copied to `logs/app-YYYY-MM-DD.unnatural-errors.log`.
 
-A route only returns the fields its 2xx `@ApiResponse({ type })` DTO declares with `@ApiProperty` /
-`@ApiResponseProperty`; anything else a service selects is dropped. Mark a route `@RawResponse()`
-only when its body cannot be described by a DTO class.
+A route only returns the fields its Zod response schema declares via `@SerializeOptions({ schema })`
+(and documents with `@ApiResponse({ standardSchema })`); anything else a service selects is dropped.
+Omit `@SerializeOptions` (or mark `@RawResponse()`) only when the body cannot be described by a schema.
 
 ## Authentication model
 
@@ -300,7 +300,7 @@ required.
 | `pnpm run prisma:push:dev` | Push the schema without creating a migration |
 | `pnpm run test` | Run all unit and end-to-end tests serially |
 | `pnpm run test:cov` | Run all tests and create an HTML coverage report |
-| `pnpm run lint` | Apply ESLint fixes |
+| `pnpm run lint` | Apply oxlint fixes |
 | `pnpm run format` | Apply Prettier formatting |
 | `pnpm run api` | Generate the Axios/TypeScript client from a running development API |
 
@@ -339,7 +339,7 @@ pnpm run test:cov
 
 Coverage produces an HTML report, `coverage/lcov.info` for Codecov, and a terminal summary.
 
-Jest runs suites serially because each end-to-end suite binds the configured server port. A busy port
+Vitest runs suites serially because each end-to-end suite binds the configured server port. A busy port
 or unavailable database causes application setup to fail. The CI workflow provisions PostgreSQL,
 generates the Prisma and Swagger clients, and then runs lint and tests.
 

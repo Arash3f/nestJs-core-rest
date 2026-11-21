@@ -1,6 +1,6 @@
 import { AuthErrors } from "@src/modules/auth/constants/errors.js"
-import { EnvConfigService } from "@src/modules/config/env-config.service.js"
-import { PrismaService } from "@src/modules/prisma/prisma.service.js"
+import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import type { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
 import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils.js"
 import type { INestApplication } from "@nestjs/common"
@@ -33,7 +33,7 @@ describe("User", () => {
   } as const
 
   /**
-   * Asserts a request is rejected by the global `ValidationPipe`: a `400` whose
+   * Asserts a request is rejected by the global `StandardSchemaValidationPipe`: a `400` whose
    * body keeps the filter defaults (`code: 9999`, `module: "AppModule"`).
    *
    * @param request - A thunk performing the (expected-to-fail) request.
@@ -483,9 +483,7 @@ describe("User", () => {
     })
 
     it("- 400 for an unknown filter field on ReadUsers (whitelist)", async () => {
-      await expectValidationError(() =>
-        api.main.user.readUsers({ foo: "bar" } as never),
-      )
+      await expectValidationError(() => api.main.user.readUsers({ foo: "bar" } as never))
     })
 
     it("- 400 when ReadUsers pagination take exceeds the maximum", async () => {

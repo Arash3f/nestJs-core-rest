@@ -1,6 +1,6 @@
-import { Controller, Get, ServiceUnavailableException } from "@nestjs/common"
+import { Controller, Get, SerializeOptions, ServiceUnavailableException } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
-import { HealthOutput } from "@src/modules/health/dto/health.output.js"
+import { type HealthOutput, healthOutputSchema } from "@src/modules/health/dto/health.output.js"
 import { PrismaService } from "@src/modules/prisma/prisma.service.js"
 
 /**
@@ -19,8 +19,9 @@ export class HealthController {
    */
   @Get()
   @ApiOperation({ operationId: "health", summary: "Health check" })
-  @ApiResponse({ status: 200, type: HealthOutput })
+  @ApiResponse({ status: 200, standardSchema: healthOutputSchema })
   @ApiResponse({ status: 503, description: "Database unreachable" })
+  @SerializeOptions({ schema: healthOutputSchema })
   async check(): Promise<HealthOutput> {
     const timestamp = new Date().toISOString()
 

@@ -1,20 +1,20 @@
 import { SetMetadata } from "@nestjs/common"
 
 /**
- * Metadata key read by `ResponseWhitelistInterceptor` to skip response pruning.
+ * Metadata key marking a route that intentionally skips response schema serialization.
+ *
+ * Prefer omitting `@SerializeOptions({ schema })` on the handler — Nest's
+ * `StandardSchemaSerializerInterceptor` already passes responses through when no schema is set.
+ * This decorator remains as an explicit documentation marker for that intent.
  */
 export const RAW_RESPONSE_KEY = "rawResponse"
 
 /**
- * Exempts a route (or a whole controller) from response whitelisting.
- *
- * @returns A decorator that marks the target so `ResponseWhitelistInterceptor` emits the
- * handler's payload untouched.
+ * Documents that a route intentionally emits an unfiltered response body.
  *
  * @remarks
- * Only for routes whose body genuinely cannot be described by a DTO class — an opaque
- * pass-through payload, or a shape documented with an inline `@ApiResponse({ schema })`.
- * Prefer declaring a DTO: an exempt route can leak any field its service happens to select.
+ * With Zod / Standard Schema serialization, simply leave `@SerializeOptions` off the handler.
+ * Prefer attaching a response schema: an unfiltered route can leak any field its service selects.
  *
  * @example
  * ```ts

@@ -1,25 +1,9 @@
-import { ApiResponseProperty } from "@nestjs/swagger"
-import { UserModel } from "@src/modules/user/model/user.model.js"
-import { Type } from "class-transformer"
-import { IsArray, IsNumber, ValidateNested } from "class-validator"
+import { userModelSchema } from "@src/modules/user/model/user.model.js"
+import { z } from "zod"
 
-/**
- * Data transfers object to Read User Output
- */
-export class ReadUserOutput {
-  /**
-   * users count
-   */
-  @ApiResponseProperty({ type: Number })
-  @IsNumber()
-  count: number
+export const readUserOutputSchema = z.object({
+  count: z.number(),
+  data: z.array(userModelSchema),
+})
 
-  /**
-   * users list
-   */
-  @ApiResponseProperty({ type: [UserModel] })
-  @IsArray()
-  @Type(() => UserModel)
-  @ValidateNested()
-  data: UserModel[]
-}
+export type ReadUserOutput = z.infer<typeof readUserOutputSchema>

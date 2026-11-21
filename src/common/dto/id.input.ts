@@ -1,11 +1,9 @@
-import { ApiProperty } from "@nestjs/swagger"
-import { IsUUID } from "class-validator"
+import { z } from "zod"
 
-/**
- * Data transfers object to Id Input
- */
-export class IdInput {
-  @ApiProperty({ type: String })
-  @IsUUID()
-  id: string
-}
+export const idInputSchema = z
+  .object({
+    id: z.uuid(),
+  })
+  .strict()
+
+export type IdInput = z.infer<typeof idInputSchema>

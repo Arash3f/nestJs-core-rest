@@ -1,9 +1,11 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from "@nestjs/common"
-import { FileConsoleLogger } from "@src/common/logger/file-console.logger.js"
+import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common"
+import { Injectable } from "@nestjs/common"
+import type { FileConsoleLogger } from "@src/common/logger/file-console.logger.js"
 import { sanitizeForLog } from "@src/common/logger/sanitize-for-log.js"
 import type { AuthenticatedRequest } from "@src/common/types/request.type.js"
 import type { Response } from "express"
-import { Observable, tap } from "rxjs"
+import type { Observable } from "rxjs"
+import { tap } from "rxjs"
 
 /**
  * Writes each HTTP request body (input) and successful response body (output) to the log file only.

@@ -1,14 +1,8 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  HttpStatus,
-  Logger,
-} from "@nestjs/common"
+import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common"
+import { Catch, HttpException, HttpStatus, Logger } from "@nestjs/common"
 import { AppException } from "@src/app.exception.js"
 import { ModuleNames } from "@src/common/constants.js"
-import {
+import type {
   ErrorResponseBody,
   HttpExceptionResponseBody,
 } from "@src/common/filters/core-exception.type.js"

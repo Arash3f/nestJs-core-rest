@@ -1,7 +1,7 @@
 import { AuthErrors } from "@src/modules/auth/constants/errors.js"
-import { EnvConfigService } from "@src/modules/config/env-config.service.js"
+import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
-import { PrismaService } from "@src/modules/prisma/prisma.service.js"
+import type { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
 import { expectAppError } from "@src/tests/e2e/helpers/assert-error.js"
 import { TestApiCaller } from "@src/tests/e2e/helpers/test-utils.js"
@@ -503,14 +503,14 @@ describe("Auth", () => {
    * ! | Validation        | !
    * ! ------------------- !
    *
-   * Each input DTO is rejected by the global `ValidationPipe` before the handler
+   * Each input DTO is rejected by the global `StandardSchemaValidationPipe` before the handler
    * runs (a `400` whose body keeps the filter defaults `code: 9999`,
    * `module: "AppModule"`). Guards run before pipes, so the guarded
    * `ChangePassword` case relies on the admin context seeded in `beforeEach`.
    */
   describe("Validation", () => {
     /**
-     * Asserts a request is rejected by the global `ValidationPipe`.
+     * Asserts a request is rejected by the global `StandardSchemaValidationPipe`.
      *
      * @param request - A thunk performing the (expected-to-fail) request.
      */

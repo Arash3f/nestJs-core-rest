@@ -6,10 +6,10 @@ describe("InFlightRequestsRegistry", () => {
 
   beforeEach(() => {
     now = 1_000_000
-    jest.spyOn(Date, "now").mockImplementation(() => now)
+    vi.spyOn(Date, "now").mockImplementation(() => now)
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it("lists running requests, oldest first", () => {
     const registry = new InFlightRequestsRegistry()

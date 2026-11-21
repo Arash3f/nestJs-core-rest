@@ -1,7 +1,7 @@
 import type { CanActivate, ExecutionContext } from "@nestjs/common"
 import { Injectable } from "@nestjs/common"
 import { JwtService } from "@nestjs/jwt"
-import { AuthenticatedRequest } from "@src/common/types/request.type.js"
+import type { AuthenticatedRequest } from "@src/common/types/request.type.js"
 import { verifyAccessToken } from "@src/common/utils/access-token.util.js"
 import { getJwtFromRequest } from "@src/common/utils/jwt-extract.util.js"
 

@@ -9,7 +9,7 @@
   "license": "MIT",
   "scripts": {
     "prepare": "husky",
-    "lint": "eslint \"{src,apps,libs,tests}/**/*.ts\" --fix",
+    "lint": "oxlint src tests --fix",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
     "studio:dev": "env-cmd -f ./.env.dev pnpm prisma studio",
     "prisma:studio:dev": "env-cmd -f ./.env.dev pnpm prisma studio",
@@ -24,8 +24,9 @@
     "start:dev": "env-cmd -f ./.env.dev nest start --builder rspack --rspackPath ./rspack-hmr.config.cjs --watch",
     "start:dev:swc": "env-cmd -f ./.env.dev nest start -b swc --watch",
     "start:dev:docker": "nest start --builder rspack --rspackPath ./rspack-hmr.config.cjs --watch",
-    "test": "env-cmd -f ./.env.test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.config.cjs --detectOpenHandles --forceExit",
-    "test:cov": "env-cmd -f ./.env.test node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.config.cjs --detectOpenHandles --forceExit --coverage",
+    "test": "env-cmd -f ./.env.test vitest run",
+    "test:watch": "env-cmd -f ./.env.test vitest",
+    "test:cov": "env-cmd -f ./.env.test vitest run --coverage",
     "api": "env-cmd -f ./.env.dev node --import tsx scripts/generate-api.ts"
   },
   "dependencies": {
@@ -40,8 +41,6 @@
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "argon2": "^0.44.0",
-    "class-transformer": "^0.5.1",
-    "class-validator": "0.14.2",
     "clean-deep": "^3.4.0",
     "env-cmd": "^11.0.0",
     "helmet": "^8.3.0",
@@ -50,7 +49,8 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "swagger-typescript-api": "13.9.1",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
@@ -61,27 +61,23 @@
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.15.41",
     "@types/express": "^5.0.6",
-    "@types/jest": "^30.0.0",
     "@types/node": "^22.19.19",
     "@types/pg": "^8.20.0",
+    "@vitest/coverage-v8": "^5.1.1",
     "axios": "^1.16.1",
     "commitizen": "^4.3.1",
     "commitlint-config-gitmoji": "^2.3.1",
     "cz-customizable": "^7.5.4",
-    "eslint": "^9.39.4",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.5",
-    "eslint-plugin-simple-import-sort": "^13.0.0",
     "fork-ts-checker-webpack-plugin": "^9.1.0",
     "husky": "^9.1.7",
-    "jest": "^30.4.0",
     "lint-staged": "^17.0.4",
+    "oxlint": "^1.94.0",
     "prettier": "3.5.3",
-    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.1",
     "webpack-node-externals": "^3.0.0"
   },
   "config": {
@@ -94,7 +90,11 @@
   },
   "lint-staged": {
     "src/**/*.{js,ts}": [
-      "eslint --fix",
+      "oxlint --fix",
+      "prettier --write"
+    ],
+    "tests/**/*.{js,ts}": [
+      "oxlint --fix",
       "prettier --write"
     ]
   }
