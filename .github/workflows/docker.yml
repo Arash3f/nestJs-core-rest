@@ -13,7 +13,7 @@ on:
       - "pnpm-workspace.yaml"
       - ".github/workflows/docker.yml"
   push:
-    branches: [main, develop]
+    branches: [main, develop, "chore/**"]
     paths:
       - "docker/develop/**"
       - "docker/production/**"
