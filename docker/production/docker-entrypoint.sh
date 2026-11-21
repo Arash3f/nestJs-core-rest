@@ -5,6 +5,7 @@ set -eu
 
 echo "[entrypoint] Waiting for database..."
 i=0
+# `-e` defaults to CommonJS even when package.json has "type":"module".
 until node -e "
 const { Client } = require('pg');
 const c = new Client({ connectionString: process.env.DATABASE_CONNECTION_URL });

@@ -18,7 +18,7 @@ describe("Health", () => {
   })
 
   afterAll(async () => {
-    await app.close()
+    await app?.close()
   })
 
   it("+ returns ok status without authentication", async () => {

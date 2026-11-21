@@ -23,7 +23,7 @@
     "start:prod": "env-cmd -f ./.env.prod node dist/main.js",
     "start:dev": "env-cmd -f ./.env.dev nest start --builder rspack --rspackPath ./rspack-hmr.config.cjs --watch",
     "start:dev:swc": "env-cmd -f ./.env.dev nest start -b swc --watch",
-    "start:dev:docker": "nest start --builder rspack --rspackPath ./rspack-hmr.config.cjs --watch",
+    "start:dev:docker": "nest start -b swc --watch",
     "test": "env-cmd -f ./.env.test vitest run",
     "test:watch": "env-cmd -f ./.env.test vitest",
     "test:cov": "env-cmd -f ./.env.test vitest run --coverage",

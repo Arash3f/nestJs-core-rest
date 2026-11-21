@@ -1,4 +1,4 @@
-import { userModelSchema } from "@src/modules/user/model/user.model.js"
+import { type UserModel, userModelSchema } from "@src/modules/user/model/user.model.js"
 import { z } from "zod"
 
 export const readUserOutputSchema = z.object({
@@ -6,4 +6,6 @@ export const readUserOutputSchema = z.object({
   data: z.array(userModelSchema),
 })
 
-export type ReadUserOutput = z.infer<typeof readUserOutputSchema>
+export type ReadUserOutput = Omit<z.infer<typeof readUserOutputSchema>, "data"> & {
+  data: UserModel[]
+}

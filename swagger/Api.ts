@@ -10,149 +10,6 @@
  * ---------------------------------------------------------------
  */
 
-export interface LoginInput {
-  username: string;
-  password: string;
-}
-
-export interface LoginOutput {
-  accessToken: string;
-  refreshToken: string;
-}
-
-export interface AppExceptionResponseDto {
-  /** HTTP status code */
-  statusCode: number;
-  /** Error message in English */
-  message: string;
-  /** Error message in Persian */
-  persianTranslation: string;
-  /** Detailed error message for developers */
-  developerMessage?: string;
-  /** Module special error code */
-  code: number;
-  /** Stable machine-readable error identifier (e.g. UserModule.1) */
-  errorCode?: string;
-  /** Module where error occurred */
-  module:
-    | "AppModule"
-    | "AuthModule"
-    | "ConfigModule"
-    | "InitModule"
-    | "PrismaModule"
-    | "UserModule";
-  /**
-   * Timestamp of the error
-   * @example "2024-01-01T10:00:00.000Z"
-   */
-  timestamp: string;
-  /** Request path */
-  path: string;
-}
-
-export interface RegisterInput {
-  name: string;
-  username: string;
-  /**
-   * @minLength 8
-   * @maxLength 128
-   */
-  password: string;
-}
-
-export interface SuccessOutput {
-  success: boolean;
-}
-
-export interface IdInput {
-  id: string;
-}
-
-export interface ChangePasswordDataInput {
-  /**
-   * @minLength 8
-   * @maxLength 128
-   */
-  newPassword: string;
-}
-
-export interface ChangePasswordInput {
-  where: IdInput;
-  data: ChangePasswordDataInput;
-}
-
-export interface ChangeMyPasswordInput {
-  currentPassword: string;
-  /**
-   * @minLength 8
-   * @maxLength 128
-   */
-  newPassword: string;
-}
-
-export interface RefreshTokenInput {
-  refreshToken: string;
-}
-
-export interface RefreshTokenOutput {
-  accessToken: string;
-  refreshToken: string;
-}
-
-export interface UserModel {
-  id: string;
-  name: string;
-  username: string;
-  active: boolean;
-  role: "Admin" | "Member";
-  /** @format date-time */
-  createdDate: string;
-  /** @format date-time */
-  updatedDate: string;
-}
-
-export interface UpdateMeInput {
-  name?: string;
-  username?: string;
-}
-
-export interface CreateUserInput {
-  name: string;
-  username: string;
-  /**
-   * @minLength 8
-   * @maxLength 128
-   */
-  password: string;
-  role: "Admin" | "Member";
-}
-
-export interface ReadUserOutput {
-  count: number;
-  data: UserModel[];
-}
-
-export interface UpdateUserDataInput {
-  username?: string;
-  active?: boolean;
-  role?: "Admin" | "Member";
-  name?: string;
-}
-
-export interface UpdateUserInput {
-  where: IdInput;
-  data: UpdateUserDataInput;
-}
-
-export interface HealthOutput {
-  /** @example "ok" */
-  status: string;
-  /** @example "ok" */
-  database: string;
-  /** @example "2026-01-01T00:00:00.000Z" */
-  timestamp: string;
-}
-
 import type {
   AxiosInstance,
   AxiosRequestConfig,
@@ -347,8 +204,38 @@ export class Api<
      * @summary Login user
      * @request POST:/auth/logIn
      */
-    logIn: (data: LoginInput, params: RequestParams = {}) =>
-      this.request<LoginOutput, AppExceptionResponseDto>({
+    logIn: (
+      data: {
+        username: string;
+        password: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /** @format jwt */
+          accessToken: string;
+          /** @format jwt */
+          refreshToken: string;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/auth/logIn`,
         method: "POST",
         body: data,
@@ -365,8 +252,43 @@ export class Api<
      * @summary Register a new member account
      * @request POST:/auth/register
      */
-    register: (data: RegisterInput, params: RequestParams = {}) =>
-      this.request<LoginOutput, AppExceptionResponseDto>({
+    register: (
+      data: {
+        name: string;
+        username: string;
+        /**
+         * @minLength 8
+         * @maxLength 128
+         */
+        password: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /** @format jwt */
+          accessToken: string;
+          /** @format jwt */
+          refreshToken: string;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/auth/register`,
         method: "POST",
         body: data,
@@ -384,7 +306,12 @@ export class Api<
      * @request POST:/auth/logout
      */
     logout: (params: RequestParams = {}) =>
-      this.request<SuccessOutput, any>({
+      this.request<
+        {
+          success: boolean;
+        },
+        any
+      >({
         path: `/auth/logout`,
         method: "POST",
         format: "json",
@@ -399,8 +326,47 @@ export class Api<
      * @summary Update user password
      * @request PATCH:/auth/changePassword
      */
-    changePassword: (data: ChangePasswordInput, params: RequestParams = {}) =>
-      this.request<SuccessOutput, AppExceptionResponseDto>({
+    changePassword: (
+      data: {
+        where: {
+          /**
+           * @format uuid
+           * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+           */
+          id: string;
+        };
+        data: {
+          /**
+           * @minLength 8
+           * @maxLength 128
+           */
+          newPassword: string;
+        };
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          success: boolean;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/auth/changePassword`,
         method: "PATCH",
         body: data,
@@ -418,10 +384,38 @@ export class Api<
      * @request PATCH:/auth/changeMyPassword
      */
     changeMyPassword: (
-      data: ChangeMyPasswordInput,
+      data: {
+        currentPassword: string;
+        /**
+         * @minLength 8
+         * @maxLength 128
+         */
+        newPassword: string;
+      },
       params: RequestParams = {},
     ) =>
-      this.request<SuccessOutput, AppExceptionResponseDto>({
+      this.request<
+        {
+          success: boolean;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/auth/changeMyPassword`,
         method: "PATCH",
         body: data,
@@ -438,8 +432,38 @@ export class Api<
      * @summary refresh token
      * @request POST:/auth/refreshToken
      */
-    refreshToken: (data: RefreshTokenInput, params: RequestParams = {}) =>
-      this.request<RefreshTokenOutput, AppExceptionResponseDto>({
+    refreshToken: (
+      data: {
+        /** @format jwt */
+        refreshToken: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /** @format jwt */
+          accessToken: string;
+          /** @format jwt */
+          refreshToken: string;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/auth/refreshToken`,
         method: "POST",
         body: data,
@@ -458,7 +482,46 @@ export class Api<
      * @request GET:/user/me
      */
     me: (params: RequestParams = {}) =>
-      this.request<UserModel, AppExceptionResponseDto>({
+      this.request<
+        {
+          /**
+           * @format uuid
+           * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+           */
+          id: string;
+          name: string;
+          username: string;
+          active: boolean;
+          role: "Admin" | "Member";
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          createdDate: string;
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          updatedDate: string;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/user/me`,
         method: "GET",
         format: "json",
@@ -473,8 +536,53 @@ export class Api<
      * @summary Update my own profile
      * @request POST:/user/updateMe
      */
-    updateMe: (data: UpdateMeInput, params: RequestParams = {}) =>
-      this.request<UserModel, AppExceptionResponseDto>({
+    updateMe: (
+      data: {
+        name?: string;
+        username?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /**
+           * @format uuid
+           * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+           */
+          id: string;
+          name: string;
+          username: string;
+          active: boolean;
+          role: "Admin" | "Member";
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          createdDate: string;
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          updatedDate: string;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/user/updateMe`,
         method: "POST",
         body: data,
@@ -491,8 +599,59 @@ export class Api<
      * @summary Create new user
      * @request POST:/user/createUser
      */
-    createUser: (data: CreateUserInput, params: RequestParams = {}) =>
-      this.request<UserModel, AppExceptionResponseDto>({
+    createUser: (
+      data: {
+        name: string;
+        username: string;
+        /**
+         * @minLength 8
+         * @maxLength 128
+         */
+        password: string;
+        role: "Admin" | "Member";
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /**
+           * @format uuid
+           * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+           */
+          id: string;
+          name: string;
+          username: string;
+          active: boolean;
+          role: "Admin" | "Member";
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          createdDate: string;
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          updatedDate: string;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/user/createUser`,
         method: "POST",
         body: data,
@@ -511,6 +670,10 @@ export class Api<
      */
     readUsers: (
       query?: {
+        /**
+         * @format uuid
+         * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+         */
         id?: string;
         username?: string;
         name?: string;
@@ -519,21 +682,42 @@ export class Api<
         /**
          * @min 0
          * @max 200
-         * @default 10
          */
         take?: number;
-        /**
-         * @min 0
-         * @default 0
-         */
+        /** @min 0 */
         skip?: number;
         sortField?: string;
-        /** @default true */
         sortDescending?: boolean;
       },
       params: RequestParams = {},
     ) =>
-      this.request<ReadUserOutput, any>({
+      this.request<
+        {
+          count: number;
+          data: {
+            /**
+             * @format uuid
+             * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+             */
+            id: string;
+            name: string;
+            username: string;
+            active: boolean;
+            role: "Admin" | "Member";
+            /**
+             * @format date-time
+             * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+             */
+            createdDate: string;
+            /**
+             * @format date-time
+             * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+             */
+            updatedDate: string;
+          }[];
+        },
+        any
+      >({
         path: `/user`,
         method: "GET",
         query: query,
@@ -549,8 +733,64 @@ export class Api<
      * @summary Updated user
      * @request POST:/user/updateUser
      */
-    updateUser: (data: UpdateUserInput, params: RequestParams = {}) =>
-      this.request<UserModel, AppExceptionResponseDto>({
+    updateUser: (
+      data: {
+        where: {
+          /**
+           * @format uuid
+           * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+           */
+          id: string;
+        };
+        data: {
+          username?: string;
+          active?: boolean;
+          role?: "Admin" | "Member";
+          name?: string;
+        };
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /**
+           * @format uuid
+           * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+           */
+          id: string;
+          name: string;
+          username: string;
+          active: boolean;
+          role: "Admin" | "Member";
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          createdDate: string;
+          /**
+           * @format date-time
+           * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+           */
+          updatedDate: string;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/user/updateUser`,
         method: "POST",
         body: data,
@@ -568,7 +808,28 @@ export class Api<
      * @request DELETE:/user/{id}
      */
     deleteUser: (id: string, params: RequestParams = {}) =>
-      this.request<SuccessOutput, AppExceptionResponseDto>({
+      this.request<
+        {
+          success: boolean;
+        },
+        {
+          statusCode: number;
+          message: string;
+          persianTranslation: string;
+          developerMessage?: string;
+          code: number;
+          errorCode?: string;
+          module:
+            | "AppModule"
+            | "AuthModule"
+            | "ConfigModule"
+            | "InitModule"
+            | "PrismaModule"
+            | "UserModule";
+          timestamp: string;
+          path: string;
+        }
+      >({
         path: `/user/${id}`,
         method: "DELETE",
         format: "json",
@@ -585,7 +846,14 @@ export class Api<
      * @request GET:/health
      */
     health: (params: RequestParams = {}) =>
-      this.request<HealthOutput, void>({
+      this.request<
+        {
+          status: string;
+          database: string;
+          timestamp: string;
+        },
+        void
+      >({
         path: `/health`,
         method: "GET",
         format: "json",

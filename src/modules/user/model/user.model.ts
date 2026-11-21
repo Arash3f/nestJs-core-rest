@@ -1,5 +1,5 @@
 import { Role } from "@prisma/client"
-import { jsonDateSchema } from "@src/common/zod/date.js"
+import { type JsonDate, jsonDateSchema } from "@src/common/zod/date.js"
 import { z } from "zod"
 
 export const userModelSchema = z.object({
@@ -12,4 +12,8 @@ export const userModelSchema = z.object({
   updatedDate: jsonDateSchema,
 })
 
-export type UserModel = z.infer<typeof userModelSchema>
+/** Prisma may still hold `Date`s; the serializer coerces them via {@link jsonDateSchema}. */
+export type UserModel = Omit<z.infer<typeof userModelSchema>, "createdDate" | "updatedDate"> & {
+  createdDate: JsonDate
+  updatedDate: JsonDate
+}

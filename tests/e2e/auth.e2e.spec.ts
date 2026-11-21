@@ -65,8 +65,8 @@ describe("Auth", () => {
   })
 
   afterAll(async () => {
-    await prisma.$disconnect()
-    await app.close()
+    await prisma?.$disconnect()
+    await app?.close()
   })
 
   /**

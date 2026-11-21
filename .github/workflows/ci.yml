@@ -63,10 +63,15 @@ jobs:
       - name: Apply database migrations
         run: pnpm exec env-cmd -f ./.env.test pnpm exec prisma migrate deploy
 
+      - name: Build app for Swagger client generation
+        run: pnpm exec nest build
+
       - name: Boot app for Swagger client generation
         shell: bash
         run: |
-          pnpm exec env-cmd -f ./.env.test pnpm run start:dev:docker > app.log 2>&1 &
+          # Use the production `tsc` build (not rspack/SWC watch) so CI boot is
+          # a single Node process that serves `/docs` reliably.
+          pnpm exec env-cmd -f ./.env.test node dist/main.js > app.log 2>&1 &
           for i in $(seq 1 45); do
             if curl -sf "http://localhost:3000/docs" > /dev/null; then
               echo "App responded successfully"
@@ -79,7 +84,7 @@ jobs:
           exit 1
 
       - name: Generate Swagger API client
-        run: pnpm exec env-cmd -f ./.env.test npx ts-node scripts/generate-api.ts
+        run: pnpm exec env-cmd -f ./.env.test node --import tsx scripts/generate-api.ts
 
       - name: Verify generated API client is current
         run: git diff --exit-code -- swagger/Api.ts
@@ -87,10 +92,7 @@ jobs:
       - name: Stop app
         if: always()
         run: |
-          # `nest start --webpack --watch` forks several layers of child
-          # processes (webpack, ts-checker workers, the compiled dist/main
-          # app); the dist/main process is the one actually bound to
-          # SERVER_PORT, so kill by port rather than by the top-level PID.
+          # Kill whatever is bound to SERVER_PORT (the booted Node process).
           fuser -k 3000/tcp 2>/dev/null || true
 
       - name: Run linting
