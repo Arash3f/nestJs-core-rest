@@ -39,6 +39,8 @@
     "src/**/*",
     "scripts/**/*",
     "prisma.config.ts",
+    "vitest.config.ts",
+    "vitest.setup.ts",
     "tests/**/*"
   ],
   "exclude": ["dist", "node_modules", "doc", "coverage", "zeus", "swagger"]

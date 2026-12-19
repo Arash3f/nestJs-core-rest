@@ -32,9 +32,7 @@ describe("GetUserId", () => {
   })
 
   it("throws UserIsNotAuthorized when no user is attached", () => {
-    expect(() => factory(undefined, contextFor({}))).toThrow(
-      AuthErrors.UserIsNotAuthorized.message,
-    )
+    expect(() => factory(undefined, contextFor({}))).toThrow(AuthErrors.UserIsNotAuthorized.message)
   })
 })
 

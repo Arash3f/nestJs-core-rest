@@ -11,6 +11,11 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - "nest-cli.json"
+      - "tsconfig*.json"
+      - ".swcrc"
+      - ".dockerignore"
+      - "prisma.config.ts"
       - ".github/workflows/docker.yml"
   push:
     branches: [main, develop, "chore/**"]
@@ -22,12 +27,20 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - "nest-cli.json"
+      - "tsconfig*.json"
+      - ".swcrc"
+      - ".dockerignore"
+      - "prisma.config.ts"
       - ".github/workflows/docker.yml"
   workflow_dispatch:
 
 concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   docker:

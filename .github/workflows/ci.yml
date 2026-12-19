@@ -11,6 +11,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   NODE_VERSION: 22
   PNPM_VERSION: 10.33.0
@@ -102,7 +105,10 @@ jobs:
         run: pnpm run typecheck
 
       - name: Run linting
-        run: pnpm exec oxlint src tests
+        run: pnpm run lint:check
+
+      - name: Check formatting
+        run: pnpm run format:check
 
       - name: Run tests with coverage
         run: pnpm run test:cov
@@ -115,10 +121,13 @@ jobs:
           retention-days: 7
 
       - name: Upload to Codecov
+        if: ${{ env.CODECOV_TOKEN != '' }}
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         uses: codecov/codecov-action@v4
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+          token: ${{ env.CODECOV_TOKEN }}
           files: ./coverage/lcov.info
-          flags: unittests
+          flags: tests
           name: codecov-nestjs
-          fail_ci_if_error: false
+          fail_ci_if_error: true

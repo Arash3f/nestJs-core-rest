@@ -18,7 +18,8 @@ export default defineConfig({
       provider: "v8",
       reportsDirectory: "./coverage",
       reporter: ["html", "lcov", "text-summary"],
-      exclude: ["swagger/**", "dist/**", "node_modules/**", "**/*.config.*"],
+      include: ["src/**/*.ts"],
+      thresholds: { statements: 85, branches: 80, functions: 85, lines: 85 },
     },
   },
   plugins: [

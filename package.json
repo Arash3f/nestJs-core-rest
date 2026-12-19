@@ -10,8 +10,10 @@
   "scripts": {
     "prepare": "husky",
     "lint": "oxlint src tests --fix",
+    "lint:check": "oxlint src tests",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
     "studio:dev": "env-cmd -f ./.env.dev pnpm prisma studio",
     "prisma:studio:dev": "env-cmd -f ./.env.dev pnpm prisma studio",
     "prisma:generate:dev": "env-cmd -f ./.env.dev prisma generate",
