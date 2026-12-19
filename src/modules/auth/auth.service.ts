@@ -18,6 +18,7 @@ import { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
 import * as argon2 from "argon2"
+import { randomUUID } from "node:crypto"
 
 /**
  * Auth service
@@ -174,8 +175,7 @@ export class AuthService {
   /**
    * refresh user token with refreshToken and get new tokens
    *
-   * @param userId - requested user
-   * @param input - Necessary data for update user's token
+   * @param input - Refresh token presented for rotation
    *
    * @returns New user tokens
    *
@@ -207,7 +207,13 @@ export class AuthService {
     }
 
     const tokens = await this.generateToken(user.username, user.id)
-    await this.storeRefreshToken(user.id, tokens.refreshToken)
+    const refreshTokenHash = await this.generatedHashedPassword(tokens.refreshToken)
+    // The verified hash is the session version. Revocation or another rotation invalidates it.
+    const { count } = await this.prisma.users.updateMany({
+      where: { id: user.id, active: true, refreshTokenHash: user.refreshTokenHash },
+      data: { refreshTokenHash },
+    })
+    if (count === 0) throw new AppException(AuthErrors.InValidRefreshToken)
 
     return tokens
   }
@@ -265,7 +271,7 @@ export class AuthService {
 
     const refreshToken = await this.jwt.signAsync(
       { ...payload, type: JwtTokenType.Refresh },
-      { expiresIn: this.envConfig.jwtRefreshExpire },
+      { expiresIn: this.envConfig.jwtRefreshExpire, jwtid: randomUUID() },
     )
 
     return { accessToken, refreshToken }

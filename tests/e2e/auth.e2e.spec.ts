@@ -1,4 +1,5 @@
 import { AuthErrors } from "@src/modules/auth/constants/errors.js"
+import { AuthService } from "@src/modules/auth/auth.service.js"
 import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 import type { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
@@ -12,6 +13,14 @@ import type {
 import { expectAppError, expectValidationError } from "./helpers/assert-error.js"
 import { createE2eApp, type E2eContext } from "./helpers/e2e-app.js"
 import { TestApiCaller } from "./helpers/test-utils.js"
+
+function createSignal() {
+  let release!: () => void
+  const promise = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  return { promise, release }
+}
 
 describe("Auth", () => {
   let api: TestApiCaller
@@ -358,6 +367,11 @@ describe("Auth", () => {
       })
       expectJwt(rotated.accessToken)
       expectJwt(rotated.refreshToken)
+      expect(rotated.refreshToken).not.toBe(first.refreshToken)
+      await expectAppError(
+        () => api.main.auth.refreshToken({ refreshToken: first.refreshToken }),
+        AuthErrors.InValidRefreshToken,
+      )
 
       // the issued refresh token can itself be exchanged again
       const { data: again } = await api.main.auth.refreshToken({
@@ -365,6 +379,79 @@ describe("Auth", () => {
       })
       expectJwt(again.accessToken)
     })
+
+    it("accepts only one concurrent rotation of the same session", async () => {
+      api.setAnonymousMode()
+      const { data } = await api.main.auth.logIn(member)
+
+      const results = await Promise.allSettled([
+        api.main.auth.refreshToken({ refreshToken: data.refreshToken }),
+        api.main.auth.refreshToken({ refreshToken: data.refreshToken }),
+      ])
+
+      const accepted = results.filter((result) => result.status === "fulfilled")
+      const rejected = results.filter((result) => result.status === "rejected")
+      expect(accepted).toHaveLength(1)
+      expect(rejected).toEqual([
+        expect.objectContaining({
+          reason: expect.objectContaining({
+            response: expect.objectContaining({ status: 401 }),
+          }),
+        }),
+      ])
+      const next = await api.main.auth.refreshToken({
+        refreshToken: accepted[0].value.data.refreshToken,
+      })
+      expect(next.status).toBe(201)
+    })
+
+    it.each(["logout", "password change"] as const)(
+      "does not restore a refresh token revoked by %s while rotation is in flight",
+      async (revocation) => {
+        await api.setMemberMode()
+        const { data } = await api.main.auth.logIn(member)
+        const auth = ctx.app.get(AuthService)
+        const hashToken = auth.generatedHashedPassword.bind(auth)
+        const verified = createSignal()
+        const resume = createSignal()
+        const hasher = vi
+          .spyOn(auth, "generatedHashedPassword")
+          .mockImplementationOnce(async (refreshToken) => {
+            verified.release()
+            await resume.promise
+            return hashToken(refreshToken)
+          })
+        const rotation = expectAppError(
+          () => api.main.auth.refreshToken({ refreshToken: data.refreshToken }),
+          AuthErrors.InValidRefreshToken,
+        )
+
+        try {
+          await Promise.race([
+            verified.promise,
+            rotation.then(() => {
+              throw new Error("Refresh ended before the revocation could be tested")
+            }),
+          ])
+          if (revocation === "logout") {
+            await api.main.auth.logout()
+          } else {
+            await api.main.auth.changeMyPassword({
+              currentPassword: member.password,
+              newPassword: "different-test-password",
+            })
+          }
+        } finally {
+          resume.release()
+          await Promise.allSettled([rotation])
+          hasher.mockRestore()
+        }
+
+        await rotation
+        const row = await prisma.users.findUniqueOrThrow({ where: { username: member.username } })
+        expect(row.refreshTokenHash).toBeNull()
+      },
+    )
 
     it("- InValidRefreshToken for a tampered token", async () => {
       api.setAnonymousMode()

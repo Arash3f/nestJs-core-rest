@@ -29,7 +29,7 @@ const buildUser = (overrides: Record<string, unknown> = {}) => ({
 describe("AuthService", () => {
   let service: AuthService
   let prisma: {
-    users: { findUnique: Mock; create: Mock; update: Mock }
+    users: { findUnique: Mock; create: Mock; update: Mock; updateMany: Mock }
     handlePrismaErrors: Mock
   }
   let jwt: { signAsync: Mock; verify: Mock; decode: Mock }
@@ -43,6 +43,7 @@ describe("AuthService", () => {
         findUnique: vi.fn(),
         create: vi.fn(),
         update: vi.fn().mockResolvedValue(undefined),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       handlePrismaErrors: vi.fn(() => {
         throw new AppException(UserErrors.UsernameIsDuplicated)
@@ -86,7 +87,7 @@ describe("AuthService", () => {
       expect(jwt.signAsync).toHaveBeenNthCalledWith(
         2,
         { id: "user-1", username: "john", type: JwtTokenType.Refresh },
-        { expiresIn: "7d" },
+        { expiresIn: "7d", jwtid: expect.any(String) },
       )
     })
 
@@ -227,10 +228,25 @@ describe("AuthService", () => {
 
       expect(jwt.verify).toHaveBeenCalledWith("rt")
       expect(tokens).toEqual({ accessToken: "access-token", refreshToken: "refresh-token" })
-      expect(prisma.users.update).toHaveBeenCalledWith({
-        where: { id: "user-1" },
+      expect(prisma.users.updateMany).toHaveBeenCalledWith({
+        where: { id: "user-1", active: true, refreshTokenHash: "stored-refresh-hash" },
         data: { refreshTokenHash: "hashed" },
       })
+    })
+
+    it("does not issue tokens when revocation or another rotation superseded the verified hash", async () => {
+      jwt.verify.mockReturnValue({ id: "user-1", type: JwtTokenType.Refresh })
+      prisma.users.findUnique.mockResolvedValue(buildUser())
+      prisma.users.updateMany.mockResolvedValue({ count: 0 })
+
+      await expect(service.refreshToken(input)).rejects.toThrow(
+        AuthErrors.InValidRefreshToken.message,
+      )
+      expect(prisma.users.updateMany).toHaveBeenCalledWith({
+        where: { id: "user-1", active: true, refreshTokenHash: "stored-refresh-hash" },
+        data: { refreshTokenHash: "hashed" },
+      })
+      expect(prisma.users.update).not.toHaveBeenCalled()
     })
 
     it("throws InValidRefreshToken when verification fails (tampered or expired)", async () => {
