@@ -100,6 +100,7 @@ served at `/docs` by default. Both paths are configurable.
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/health` | Public | Process and database readiness |
+| `GET` | `/health/live` | Public | Process liveness after startup |
 | `POST` | `/auth/logIn` | Public, throttled | Create an access/refresh token pair |
 | `POST` | `/auth/register` | Public, throttled | Register a member and sign in |
 | `POST` | `/auth/refreshToken` | Public, throttled | Rotate a valid refresh token |
@@ -122,8 +123,8 @@ served at `/docs` by default. Both paths are configurable.
 | `name` | string | Case-insensitive contains |
 | `role` | `Admin` or `Member` | Exact role |
 | `active` | boolean | Exact active state |
-| `take` | number | Page size, from 0 through 200; default 10 |
-| `skip` | number | Offset, minimum 0; default 0 |
+| `take` | integer | Page size from 0 through 200, default 10 |
+| `skip` | integer | Offset from 0, default 0 |
 | `sortField` | string | A real scalar field from the Prisma user model |
 | `sortDescending` | boolean | Descending by default |
 
@@ -133,6 +134,9 @@ Example:
 GET /user?role=Member&active=true&take=20&skip=0&sortField=username&sortDescending=false
 Authorization: Bearer <access-token>
 ```
+
+The list sorts ties by user ID and reads the count and page from the same database snapshot.
+Changes between page requests can still shift offset-based pages.
 
 The health response includes database readiness:
 
@@ -177,8 +181,11 @@ Omit `@SerializeOptions` (or mark `@RawResponse()`) only when the body cannot be
    request; a refresh token, or a token without the claim, is ignored.
 4. Route guards query the database to enforce the user's current active state and role.
 5. Refresh validates the JWT and its `refresh` type, current user state, and stored Argon2id hash
-   before rotating the pair.
+   before rotating the pair. Every newly issued refresh JWT has a unique ID, including tokens
+   issued in the same second. The database replaces only the hash that was verified, so one
+   concurrent request can consume a refresh token.
 6. Logout, password replacement (admin or self-service), and soft deletion clear the stored refresh-token hash.
+   Any in-flight rotation that has yet to replace that hash fails with HTTP 401.
 
 The current schema stores one refresh-token hash per user, so a later login replaces the previous
 refresh session. Access tokens are stateless and remain valid until expiry unless the user is
@@ -266,6 +273,23 @@ the `app_logs` volume. To build only the image:
 docker build -f docker/production/Dockerfile -t nest-core-rest .
 ```
 
+#### Deployment runbook
+
+1. Provision PostgreSQL and supply deployment secrets through your secret store. Keep `SEED_ON_BOOT=false`
+   for routine starts, set `CORS_ORIGINS` to the frontend origins, and choose a connection pool size that
+   fits PostgreSQL's connection budget across replicas.
+2. Leave `TRUST_PROXY` empty for direct access. Behind a reverse proxy, set it to the IP addresses or CIDR
+   ranges of the proxy hops you control. Configure the edge proxy to overwrite forwarding headers and
+   limit direct access to the application port. [Express proxy configuration](https://expressjs.com/en/guide/behind-proxies/)
+3. Use `GET /health` as the readiness probe and `GET /health/live` as the liveness probe. A database outage
+   takes an already-running instance out of readiness with HTTP 503 while liveness stays up. Set probe
+   timeouts for the deployed environment. The connection and statement limits are configured through
+   `DATABASE_CONNECT_TIMEOUT_MS` and `DATABASE_STATEMENT_TIMEOUT_MS`. [PostgreSQL client options](https://node-postgres.com/apis/client)
+4. Confirm the startup migration succeeds, readiness returns HTTP 200, and the production OpenAPI
+   endpoint returns HTTP 404. If startup fails, inspect the container logs and migration status before
+   retrying. Keep the prior image available for application rollback and review migration compatibility
+   before reusing it.
+
 ## Environment variables
 
 The application fails fast when a required value is missing or has the wrong primitive type. The full
@@ -273,19 +297,22 @@ templates are `.env.sample` and `.env.test.sample`.
 
 | Group | Variables |
 | --- | --- |
-| Runtime | `NODE_ENV`, `SERVER_ADDRESS`, `SERVER_PORT` |
+| Runtime | `NODE_ENV`, `SERVER_ADDRESS`, `SERVER_PORT`, `TRUST_PROXY` |
 | Documentation | `SWAGGER_DOCS_PATH`, `SWAGGER_PATH`, `SWAGGER_TITLE`, `SWAGGER_DESCRIPTION` |
 | Browser access | `CORS_ORIGINS` |
 | Throttling | `THROTTLE_TTL_MS`, `THROTTLE_LIMIT` |
 | JWT | `JWT_SECRET`, `JWT_ACCESS_EXPIRE`, `JWT_REFRESH_EXPIRE` |
 | Database | `DATABASE_CONNECTION_URL`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_PORT`, `DATABASE_HOST`, `DATABASE_POOL_MAX` (optional) |
+| Database timeouts | `DATABASE_CONNECT_TIMEOUT_MS` (default 5000), `DATABASE_STATEMENT_TIMEOUT_MS` (default 30000) |
 | Seed | `SEED_ON_BOOT`, `SUPER_USER_*`, `MEMBER_USER_*` |
 | Password hashing | `PASSWORD_HASH_MEMORY_COST`, `PASSWORD_HASH_TIME_COST`, `PASSWORD_HASH_PARALLELISM` |
+| Nest Observe | `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET`, `OBSERVE_SERVICE_ID` (optional) |
 
-`JWT_ACCESS_EXPIRE` and `JWT_REFRESH_EXPIRE` are numeric seconds; `JWT_SECRET` needs at least 16
-characters. `DATABASE_POOL_MAX` caps the `pg` pool (1-200, default 10). `CORS_ORIGINS` accepts `*` or
-a comma-separated list (a warning is logged when `*` is used in production). Keep `SEED_ON_BOOT=false` in production unless startup seeding is deliberately
-required.
+Use positive integer seconds for JWT expirations and a generated secret. The configuration rejects
+secrets shorter than 16 characters, invalid ports, and invalid throttling and Argon2 parameters.
+`DATABASE_POOL_MAX` caps the `pg` pool at 1–200 connections and defaults to 10.
+`CORS_ORIGINS` accepts `*` or a comma-separated list. Production logs a warning for `*`.
+Nest Observe is enabled when both credentials are present.
 
 ## Commands
 
@@ -299,26 +326,30 @@ required.
 | `pnpm run prisma:migrate:dev` | Create/apply development migrations |
 | `pnpm run prisma:studio:dev` | Open Prisma Studio |
 | `pnpm run prisma:push:dev` | Push the schema without creating a migration |
-| `pnpm run test` | Run all unit and end-to-end tests serially |
-| `pnpm run test:cov` | Run all tests and create an HTML coverage report |
+| `pnpm run test` | Run all unit and end-to-end tests |
+| `pnpm run test:unit` | Run unit tests without a PostgreSQL connection |
+| `pnpm run test:e2e` | Run HTTP suites with PostgreSQL |
+| `pnpm run test:cov` | Run all tests, enforce coverage thresholds, and create reports |
 | `pnpm run typecheck` | Type-check the application, scripts, and tests |
 | `pnpm run lint` | Apply oxlint fixes |
 | `pnpm run format` | Apply Prettier formatting |
+| `pnpm run lint:check` and `pnpm run format:check` | Run CI-style checks without editing files |
 | `pnpm run api` | Generate the Axios/TypeScript client from a running development API |
 
 ## Testing
 
-The repository currently contains 19 suites and 238 test cases across unit and end-to-end coverage.
-The end-to-end suites start the real Nest application, use PostgreSQL, reset the configured test
-database between cases, and call HTTP endpoints through the generated Swagger client.
-
-Prepare a dedicated disposable test database. Never point `.env.test` at development or production
-data.
+Use a dedicated PostgreSQL instance for E2E and set `TEST_DATABASE_CONNECTION_URL` in `.env.test`
+to a pre-created database whose name ends with `_test`. The test role needs `CREATEDB` on that
+instance. Each suite creates its own database, applies real Prisma migrations, starts the Nest app on
+a free loopback port, and drops its database during teardown. Between cases, fixture cleanup verifies
+the current database and deletes user rows from that suite's database.
 
 ```bash
 cp .env.test.sample .env.test
 pnpm run prisma:generate:test
-pnpm exec env-cmd -f ./.env.test pnpm exec prisma migrate deploy
+pnpm run test:unit
+pnpm run test:e2e
+pnpm run test:cov
 ```
 
 The generated client under `swagger/` is committed, so a fresh clone can compile and run tests without
@@ -335,32 +366,20 @@ pnpm run api
 Public Zod DTOs use `.meta({ id: "ModelName" })` to retain stable OpenAPI component names and
 TypeScript exports in the generated client. Keep these IDs stable for existing consumers.
 
-Run the suite after the test database is prepared and the configured test port is free:
-
-```bash
-pnpm run test
-pnpm run test:cov
-```
-
-Coverage produces an HTML report, `coverage/lcov.info` for Codecov, and a terminal summary.
-
-Vitest runs suites serially because each end-to-end suite binds the configured server port. A busy port
-or unavailable database causes application setup to fail. The CI workflow provisions PostgreSQL,
-generates the Prisma and Swagger clients, and then runs lint and tests.
+The CI workflow provisions PostgreSQL, checks Swagger regeneration, and runs type checking, lint,
+format checks and tests. Coverage measures files under `src/`. HTML and LCOV reports are available
+from the `coverage-report` Actions artifact. To publish to Codecov, configure the GitHub Actions
+secret `CODECOV_TOKEN`. When it is configured, an upload failure fails CI.
 
 ## Production readiness notes
 
-This project is a strong starter, not a complete production platform. Before deploying it publicly:
-
-- Add deployment manifests, graceful shutdown, and a real secrets manager.
-- The migration history is intentionally consolidated into one initial migration. Existing databases
-  created from the previous history must be reset or explicitly baselined before adopting it.
+- The migration history is consolidated into one initial migration. For existing data from an older
+  history, back up the database, verify its schema, and baseline the migration before adopting it.
 - Disable boot seeding and replace every sample credential and secret.
 - Restrict CORS and configure proxy trust for the exact deployment topology.
 - Add issuer/audience JWT claims, key rotation, and a session table if concurrent sessions are required.
 - Add refresh-token reuse detection and an access-token revocation strategy where the risk model
   requires immediate logout.
-- Split unit and end-to-end commands, use dynamic test ports, and make failed setup/teardown safe.
 - Add request IDs, structured (JSON) logs and log shipping, metrics/tracing, dependency scanning,
   and automated backups.
 - Add account recovery, email verification, MFA, audit logs, and explicit account lockout according
