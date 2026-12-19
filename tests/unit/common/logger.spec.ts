@@ -85,9 +85,6 @@ describe("FileConsoleLogger", () => {
     rmSync(logDir, { recursive: true, force: true })
   })
 
-  /** Waits for the logger's write streams to flush to disk. */
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 50))
-
   it("mirrors errors to the unnatural file unless they are routine noise", async () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true)
     vi.spyOn(process.stderr, "write").mockImplementation(() => true)
@@ -96,18 +93,21 @@ describe("FileConsoleLogger", () => {
     logger.log("booted")
     logger.error({ path: "/user/me", module: "AuthModule", statusCode: 401 })
     logger.error({ path: "/user/createUser", module: "AppModule", statusCode: 500 })
-    await flush()
+    await vi.waitFor(
+      () => {
+        const files = readdirSync(logDir)
+        const appFile = files.find((file) => !file.includes("unnatural"))
+        const unnaturalFile = files.find((file) => file.includes("unnatural"))
+        if (!appFile || !unnaturalFile) throw new Error("Logger streams have not opened")
 
-    const files = readdirSync(logDir)
-    const appLog = readFileSync(join(logDir, files.find((f) => !f.includes("unnatural"))!), "utf8")
-    const unnatural = readFileSync(
-      join(logDir, files.find((f) => f.includes("unnatural"))!),
-      "utf8",
+        const appLog = readFileSync(join(logDir, appFile), "utf8")
+        const unnatural = readFileSync(join(logDir, unnaturalFile), "utf8")
+        expect(appLog).toContain("booted")
+        expect(appLog).toContain("AuthModule")
+        expect(unnatural).not.toContain("AuthModule")
+        expect(unnatural).toContain("/user/createUser")
+      },
+      { timeout: 2_000 },
     )
-
-    expect(appLog).toContain("booted")
-    expect(appLog).toContain("AuthModule")
-    expect(unnatural).not.toContain("AuthModule")
-    expect(unnatural).toContain("/user/createUser")
   })
 })
