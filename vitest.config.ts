@@ -4,19 +4,14 @@ import { defineConfig } from "vitest/config"
 
 const root = import.meta.dirname
 
-/**
- * Vitest + SWC for the Nest ESM app.
- *
- * `fileParallelism: false` keeps e2e suites serial: each boots the real HTTP app on the
- * single configured test port (`SERVER_PORT` in `.env.test`).
- */
 export default defineConfig({
   test: {
     globals: true,
     root: "./",
     environment: "node",
     include: ["tests/**/*.spec.ts", "src/**/*.spec.ts"],
-    fileParallelism: false,
+    maxWorkers: 4,
+    hookTimeout: 75_000,
     pool: "forks",
     setupFiles: ["./vitest.setup.ts"],
     coverage: {

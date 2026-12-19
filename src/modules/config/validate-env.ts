@@ -5,7 +5,7 @@ import { type EnvConfigModel, envConfigSchema } from "@src/modules/config/model/
 /**
  * Validates environment variables against {@link envConfigSchema}.
  *
- * On failure, logs every Zod issue and terminates the process with exit code 1.
+ * On failure, logs each Zod issue and rejects application startup.
  *
  * @param config - Raw configuration object (typically from `process.env`)
  * @returns Validated configuration typed as {@link EnvConfigModel}
@@ -19,7 +19,7 @@ export function validateEnv(config: Record<string, unknown>): EnvConfigModel {
       const path = issue.path.length > 0 ? issue.path.join(".") : "(root)"
       logger.error(`${path}: ${issue.message}`)
     }
-    process.exit(1)
+    throw new Error("Invalid environment configuration")
   }
 
   return result.data

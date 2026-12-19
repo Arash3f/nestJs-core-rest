@@ -1,9 +1,7 @@
 import { AuthErrors } from "@src/modules/auth/constants/errors.js"
-import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 import type { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
-import type { INestApplication } from "@nestjs/common"
 import type {
   ChangePasswordInput,
   LoginInput,
@@ -12,14 +10,13 @@ import type {
 } from "swagger/Api.js"
 
 import { expectAppError, expectValidationError } from "./helpers/assert-error.js"
-import { createE2eApp } from "./helpers/e2e-app.js"
+import { createE2eApp, type E2eContext } from "./helpers/e2e-app.js"
 import { TestApiCaller } from "./helpers/test-utils.js"
 
 describe("Auth", () => {
-  const api = new TestApiCaller()
-  let app: INestApplication
+  let api: TestApiCaller
+  let ctx: E2eContext
   let prisma: PrismaService
-  let apiConfig: EnvConfigService
 
   /**
    * * FakeId used for not-found tests (valid UUID shape, never seeded)
@@ -42,13 +39,10 @@ describe("Auth", () => {
   }
 
   beforeAll(async () => {
-    const ctx = await createE2eApp()
-    app = ctx.app
+    ctx = await createE2eApp()
     prisma = ctx.prisma
-    apiConfig = ctx.apiConfig
-
-    api.setApiConfig(apiConfig)
-    api.setPrismaClient(prisma)
+    api = new TestApiCaller(ctx)
+    const { apiConfig } = ctx
 
     admin = {
       username: apiConfig.defaultSuperUser.username,
@@ -62,15 +56,14 @@ describe("Auth", () => {
 
   beforeEach(async () => {
     api.setAnonymousMode()
-    await api.resetDatabase()
+    await ctx.resetDatabase()
     await api.createAdminUser()
     await api.createMemberUser()
     await api.setAdminMode()
   })
 
   afterAll(async () => {
-    await prisma?.$disconnect()
-    await app?.close()
+    await ctx?.close()
   })
 
   /**

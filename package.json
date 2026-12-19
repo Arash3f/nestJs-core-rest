@@ -26,6 +26,8 @@
     "start:dev:swc": "env-cmd -f ./.env.dev nest start -b swc --watch",
     "start:dev:docker": "nest start -b swc --watch",
     "test": "env-cmd -f ./.env.test vitest run",
+    "test:unit": "vitest run --exclude \"tests/e2e/**\"",
+    "test:e2e": "env-cmd -f ./.env.test vitest run tests/e2e",
     "test:watch": "env-cmd -f ./.env.test vitest",
     "test:cov": "env-cmd -f ./.env.test vitest run --coverage",
     "api": "env-cmd -f ./.env.dev node --import tsx scripts/generate-api.ts"

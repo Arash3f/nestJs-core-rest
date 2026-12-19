@@ -1,15 +1,14 @@
-import type { PrismaClient } from "@prisma/client"
-import type { EnvConfigService } from "@src/modules/config/env-config.service.js"
 import type { CreateUserInput } from "@src/modules/user/dto/create-user.input.js"
 import * as argon2 from "argon2"
 import { Api as APPApi } from "swagger/Api.js"
+
+import type { E2eContext } from "./e2e-app.js"
 
 /**
  * Helper used by e2e specs to drive the running app over HTTP (via the
  * generated Swagger client) and to seed/reset the database directly through
  * Prisma. A single instance is shared across a spec file: configure it once
- * with {@link TestApiCaller.setApiConfig} / {@link TestApiCaller.setPrismaClient},
- * then switch auth context per test with the `set*Mode` methods.
+ * from the suite's E2E context, then switch auth context per test with the `set*Mode` methods.
  *
  * Two roles can be impersonated, matching the app's single privileged guard:
  * - admin  (`Role.Admin`)  → passes `IsAdminGuard`
@@ -21,21 +20,13 @@ import { Api as APPApi } from "swagger/Api.js"
  */
 export class TestApiCaller {
   /**
-   * Typed env-config service, source of the default admin/member credentials
-   * and the Argon2 hash cost parameters.
-   */
-  private apiConfigService: EnvConfigService
-  /**
-   * Prisma client used for direct DB seeding/wiping (bypassing the HTTP API).
-   */
-  private prisma: PrismaClient
-
-  /**
    * Generated Swagger client pointed at the locally running app.
    */
-  main = new APPApi({
-    baseURL: `http://${process.env.SERVER_ADDRESS}:${process.env.SERVER_PORT}`,
-  })
+  readonly main: APPApi<unknown>
+
+  constructor(private readonly context: E2eContext) {
+    this.main = new APPApi({ baseURL: context.baseUrl, timeout: 10_000 })
+  }
 
   /**
    * Sets (or clears) the `Authorization` header on the shared axios instance so
@@ -56,25 +47,6 @@ export class TestApiCaller {
   }
 
   /**
-   * Injects the env-config service (source of the default user credentials and
-   * Argon2 cost parameters).
-   *
-   * @param apiConfigService - The application's typed env-config service.
-   */
-  setApiConfig(apiConfigService: EnvConfigService) {
-    this.apiConfigService = apiConfigService
-  }
-
-  /**
-   * Injects the Prisma client used for direct database seeding and wiping.
-   *
-   * @param prisma - The application's Prisma client.
-   */
-  setPrismaClient(prisma: PrismaClient) {
-    this.prisma = prisma
-  }
-
-  /**
    * Logs in as the default admin user (`Role.Admin`) and attaches the bearer
    * token to every subsequent request, granting admin-guarded routes
    * (`IsAdminGuard`).
@@ -83,8 +55,8 @@ export class TestApiCaller {
    */
   async setAdminMode() {
     await this.loginAs(
-      this.apiConfigService.defaultSuperUser.username,
-      this.apiConfigService.defaultSuperUser.password,
+      this.context.apiConfig.defaultSuperUser.username,
+      this.context.apiConfig.defaultSuperUser.password,
     )
   }
 
@@ -97,8 +69,8 @@ export class TestApiCaller {
    */
   async setMemberMode() {
     await this.loginAs(
-      this.apiConfigService.defaultMemberUser.username,
-      this.apiConfigService.defaultMemberUser.password,
+      this.context.apiConfig.defaultMemberUser.username,
+      this.context.apiConfig.defaultMemberUser.password,
     )
   }
 
@@ -128,27 +100,6 @@ export class TestApiCaller {
   }
 
   /**
-   * Wipes every application table so each test starts from a clean slate.
-   *
-   * Uses `TRUNCATE ... RESTART IDENTITY CASCADE` over all public tables
-   * (excluding Prisma's migrations table), mirroring the seed script's wipe.
-   * Because it discovers tables dynamically and relies on `CASCADE`, it needs
-   * no manual table list or FK-ordering maintenance when the schema changes.
-   *
-   * @returns A promise that resolves once all tables are truncated.
-   */
-  async resetDatabase() {
-    const rows = await this.prisma.$queryRaw<{ tablename: string }[]>`
-      SELECT tablename FROM pg_tables
-      WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
-    `
-    const tables = rows.map((r) => `"public"."${r.tablename}"`).join(", ")
-    if (tables) {
-      await this.prisma.$executeRawUnsafe(`TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`)
-    }
-  }
-
-  /**
    * Hashes a password exactly the way `AuthService.generatedHashedPassword`
    * does (Argon2id with the configured memory/time/parallelism cost), so a
    * directly-seeded user can authenticate through the real login flow.
@@ -160,9 +111,9 @@ export class TestApiCaller {
   private hashPassword(password: string): Promise<string> {
     return argon2.hash(password, {
       type: argon2.argon2id,
-      memoryCost: this.apiConfigService.memoryCost,
-      timeCost: this.apiConfigService.timeCost,
-      parallelism: this.apiConfigService.parallelism,
+      memoryCost: this.context.apiConfig.memoryCost,
+      timeCost: this.context.apiConfig.timeCost,
+      parallelism: this.context.apiConfig.parallelism,
     })
   }
 
@@ -178,7 +129,7 @@ export class TestApiCaller {
    * @returns A promise that resolves once the user row is created.
    */
   private async seedUser(user: CreateUserInput) {
-    await this.prisma.users.create({
+    await this.context.prisma.users.create({
       data: {
         name: user.name,
         username: user.username.toLowerCase(),
@@ -198,7 +149,7 @@ export class TestApiCaller {
    * @returns A promise that resolves once the user row is created.
    */
   async createAdminUser() {
-    await this.seedUser(this.apiConfigService.defaultSuperUser)
+    await this.seedUser(this.context.apiConfig.defaultSuperUser)
   }
 
   /**
@@ -211,6 +162,6 @@ export class TestApiCaller {
    * @returns A promise that resolves once the user row is created.
    */
   async createMemberUser() {
-    await this.seedUser(this.apiConfigService.defaultMemberUser)
+    await this.seedUser(this.context.apiConfig.defaultMemberUser)
   }
 }
