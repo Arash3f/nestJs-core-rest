@@ -173,14 +173,15 @@ export class AuthService {
   }
 
   /**
-   * refresh user token with refreshToken and get new tokens
+   * Consumes the verified refresh session atomically and issues a new token pair.
    *
    * @param input - Refresh token presented for rotation
    *
    * @returns New user tokens
    *
    * @throws {AppException} AuthErrors.UserIsNotAuthorized - When the user is gone, inactive or logged out
-   * @throws {AppException} AuthErrors.InValidRefreshToken - When the token is invalid/expired, is not a refresh token, or is not the one last issued
+   * @throws {AppException} AuthErrors.InValidRefreshToken - When the token is invalid, expired,
+   * has the wrong type, or the verified session was rotated or revoked before the write
    */
   async refreshToken(input: RefreshTokenInput): Promise<RefreshTokenOutput> {
     // `verify` (not `decode`) so an expired or tampered refresh token is rejected

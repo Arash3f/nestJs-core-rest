@@ -388,13 +388,15 @@ export class Api<
      *
      * @tags Auth
      * @name Logout
-     * @summary logout user
+     * @summary Revoke the current user's refresh session
      * @request POST:/auth/logout
+     * @secure
      */
     logout: (params: RequestParams = {}) =>
-      this.request<SuccessOutput, any>({
+      this.request<SuccessOutput, AppExceptionResponseDto>({
         path: `/auth/logout`,
         method: "POST",
+        secure: true,
         format: "json",
         ...params,
       }),
@@ -406,12 +408,14 @@ export class Api<
      * @name ChangePassword
      * @summary Update user password
      * @request PATCH:/auth/changePassword
+     * @secure
      */
     changePassword: (data: ChangePasswordInput, params: RequestParams = {}) =>
       this.request<SuccessOutput, AppExceptionResponseDto>({
         path: `/auth/changePassword`,
         method: "PATCH",
         body: data,
+        secure: true,
         type: ContentType.Json,
         format: "json",
         ...params,
@@ -424,6 +428,7 @@ export class Api<
      * @name ChangeMyPassword
      * @summary Change the current user's password
      * @request PATCH:/auth/changeMyPassword
+     * @secure
      */
     changeMyPassword: (
       data: ChangeMyPasswordInput,
@@ -433,17 +438,18 @@ export class Api<
         path: `/auth/changeMyPassword`,
         method: "PATCH",
         body: data,
+        secure: true,
         type: ContentType.Json,
         format: "json",
         ...params,
       }),
 
     /**
-     * No description
+     * @description One request can consume a refresh token. Store the returned pair for the next exchange.
      *
      * @tags Auth
      * @name RefreshToken
-     * @summary refresh token
+     * @summary Rotate a refresh token
      * @request POST:/auth/refreshToken
      */
     refreshToken: (data: RefreshTokenInput, params: RequestParams = {}) =>
@@ -458,64 +464,71 @@ export class Api<
   };
   user = {
     /**
-     * @description return the requester informations by requester Token
+     * No description
      *
      * @tags User
      * @name Me
-     * @summary Get my information
+     * @summary Get the authenticated user's profile
      * @request GET:/user/me
+     * @secure
      */
     me: (params: RequestParams = {}) =>
       this.request<UserModel, AppExceptionResponseDto>({
         path: `/user/me`,
         method: "GET",
+        secure: true,
         format: "json",
         ...params,
       }),
 
     /**
-     * @description Lets any logged-in user update their own name/username (not role or active).
+     * @description Lets an active user update their own name and username.
      *
      * @tags User
      * @name UpdateMe
      * @summary Update my own profile
      * @request POST:/user/updateMe
+     * @secure
      */
     updateMe: (data: UpdateMeInput, params: RequestParams = {}) =>
       this.request<UserModel, AppExceptionResponseDto>({
         path: `/user/updateMe`,
         method: "POST",
         body: data,
+        secure: true,
         type: ContentType.Json,
         format: "json",
         ...params,
       }),
 
     /**
-     * @description Takes the user's information and after validate the information create new User
+     * @description An active administrator can create a member or another administrator.
      *
      * @tags User
      * @name CreateUser
-     * @summary Create new user
+     * @summary Create a user
      * @request POST:/user/createUser
+     * @secure
      */
     createUser: (data: CreateUserInput, params: RequestParams = {}) =>
       this.request<UserModel, AppExceptionResponseDto>({
         path: `/user/createUser`,
         method: "POST",
         body: data,
+        secure: true,
         type: ContentType.Json,
         format: "json",
         ...params,
       }),
 
     /**
-     * @description Returns users matching the optional query filters, with pagination and sorting.
+     * @description Returns the matching count and page from one database snapshot, with stable sorting by ID for ties.
      *
      * @tags User
      * @name ReadUsers
      * @summary List users
      * @request GET:/user
+     * @secure
      */
     readUsers: (
       query?: {
@@ -546,44 +559,49 @@ export class Api<
       },
       params: RequestParams = {},
     ) =>
-      this.request<ReadUserOutput, any>({
+      this.request<ReadUserOutput, AppExceptionResponseDto>({
         path: `/user`,
         method: "GET",
         query: query,
+        secure: true,
         format: "json",
         ...params,
       }),
 
     /**
-     * @description Takes the necessary information for update user and sends the updated use
+     * @description An administrator can update a user's profile, role, or active status.
      *
      * @tags User
      * @name UpdateUser
-     * @summary Updated user
+     * @summary Update a user
      * @request POST:/user/updateUser
+     * @secure
      */
     updateUser: (data: UpdateUserInput, params: RequestParams = {}) =>
       this.request<UserModel, AppExceptionResponseDto>({
         path: `/user/updateUser`,
         method: "POST",
         body: data,
+        secure: true,
         type: ContentType.Json,
         format: "json",
         ...params,
       }),
 
     /**
-     * @description Soft-deletes the user identified by the path id (sets active to false).
+     * @description Deactivates the user and revokes their stored refresh session.
      *
      * @tags User
      * @name DeleteUser
      * @summary Delete user
      * @request DELETE:/user/{id}
+     * @secure
      */
     deleteUser: (id: string, params: RequestParams = {}) =>
       this.request<SuccessOutput, AppExceptionResponseDto>({
         path: `/user/${id}`,
         method: "DELETE",
+        secure: true,
         format: "json",
         ...params,
       }),

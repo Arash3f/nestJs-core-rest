@@ -93,8 +93,12 @@ describe("User", () => {
     it("+ lets a member change their own name and username", async () => {
       await api.setMemberMode()
 
-      const { data } = await api.main.user.updateMe({ name: "Renamed", username: "Renamed.Member" })
+      const { data, status } = await api.main.user.updateMe({
+        name: "Renamed",
+        username: "Renamed.Member",
+      })
 
+      expect(status).toBe(201)
       expect(data.name).toBe("Renamed")
       // username is stored lower-cased
       expect(data.username).toBe("renamed.member")
@@ -291,11 +295,12 @@ describe("User", () => {
     it("+ updates fields (name, active, role, username lower-cased)", async () => {
       const { data: created } = await api.main.user.createUser(mockUser)
 
-      const { data: updated } = await api.main.user.updateUser({
+      const { data: updated, status } = await api.main.user.updateUser({
         where: { id: created.id },
         data: { name: "Jane Roe", active: false, role: "Admin", username: "Jane.Roe" },
       })
 
+      expect(status).toBe(201)
       expect(updated.id).toBe(created.id)
       expect(updated.name).toBe("Jane Roe")
       expect(updated.active).toBe(false)

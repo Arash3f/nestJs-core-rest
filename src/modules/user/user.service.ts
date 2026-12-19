@@ -110,9 +110,10 @@ export class UserService {
   }
 
   /**
-   * * Takes the information for search and sends the found items
-   * @param input Information for search, pagination, sort
-   * @returns Users found
+   * Counts all matches and reads one ordered page from the same repeatable-read snapshot.
+   * The ID tie-breaker keeps offset pages deterministic for an unchanged dataset.
+   * @param query - User filters and pagination options
+   * @returns Total matches and the requested page
    */
   async readUsers(query: ReadUserQuery): Promise<ReadUserOutput> {
     let whereClause: Prisma.UsersWhereInput = {

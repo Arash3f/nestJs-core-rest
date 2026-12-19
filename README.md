@@ -5,10 +5,10 @@ It provides JWT authentication, refresh-token rotation, role-based access contro
 centralized error responses, validated configuration, OpenAPI documentation, Docker development,
 and unit/end-to-end tests.
 
-[![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)](https://nestjs.com/)
+[![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)](https://nestjs.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%2B-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Highlights
@@ -39,8 +39,8 @@ and unit/end-to-end tests.
 | Area | Choice |
 | --- | --- |
 | Runtime | Node.js 22 |
-| Framework | NestJS 11 / Express |
-| Language | TypeScript 5.9, strict mode |
+| Framework | NestJS 12 / Express |
+| Language | TypeScript 6, strict mode, native ESM |
 | Database | PostgreSQL 15+ |
 | Data access | Prisma 7 with the PostgreSQL driver adapter |
 | Authentication | NestJS JWT and Argon2id |
@@ -76,7 +76,7 @@ src/
 |   |-- auth/               Login, registration, logout, rotation, password changes
 |   |-- config/             Typed and validated environment configuration
 |   |-- event-loop-monitor/ Watchdog that logs a blocked event loop with the running requests
-|   |-- health/             Database-backed readiness endpoint
+|   |-- health/             Readiness and process liveness endpoints
 |   |-- init/               Optional boot-time development seed
 |   |-- prisma/             Database client and reusable query/error helpers
 |   `-- user/               Profile and admin user management
@@ -97,22 +97,22 @@ tests/
 Swagger is available outside production at `/api_docs` by default. The raw OpenAPI document is
 served at `/docs` by default. Both paths are configurable.
 
-| Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/health` | Public | Process and database readiness |
-| `GET` | `/health/live` | Public | Process liveness after startup |
-| `POST` | `/auth/logIn` | Public, throttled | Create an access/refresh token pair |
-| `POST` | `/auth/register` | Public, throttled | Register a member and sign in |
-| `POST` | `/auth/refreshToken` | Public, throttled | Rotate a valid refresh token |
-| `POST` | `/auth/logout` | Logged in | Revoke the stored refresh token |
-| `PATCH` | `/auth/changePassword` | Admin | Replace a user's password and revoke refresh access |
-| `PATCH` | `/auth/changeMyPassword` | Logged in | Replace the caller's password after verifying the current one |
-| `GET` | `/user/me` | Logged in | Read the current profile |
-| `POST` | `/user/updateMe` | Logged in | Change the current user's name or username |
-| `GET` | `/user` | Admin | Filter, sort, and paginate users |
-| `POST` | `/user/createUser` | Admin | Create a member or admin |
-| `POST` | `/user/updateUser` | Admin | Change profile, role, or active state |
-| `DELETE` | `/user/:id` | Admin | Soft-delete a user and revoke refresh access |
+| Method | Path | Access | Success | Purpose |
+| --- | --- | --- | --- | --- |
+| `GET` | `/health` | Public | 200 | Process and database readiness |
+| `GET` | `/health/live` | Public | 200 | Process liveness after startup |
+| `POST` | `/auth/logIn` | Public, throttled | 201 | Create an access/refresh token pair |
+| `POST` | `/auth/register` | Public, throttled | 201 | Register a member and sign in |
+| `POST` | `/auth/refreshToken` | Public, throttled | 201 | Rotate a valid refresh token |
+| `POST` | `/auth/logout` | Logged in | 201 | Revoke the stored refresh token |
+| `PATCH` | `/auth/changePassword` | Admin | 200 | Replace a user's password and revoke refresh access |
+| `PATCH` | `/auth/changeMyPassword` | Logged in | 200 | Replace the caller's password after verifying the current one |
+| `GET` | `/user/me` | Logged in | 200 | Read the current profile |
+| `POST` | `/user/updateMe` | Logged in | 201 | Change the current user's name or username |
+| `GET` | `/user` | Admin | 200 | Filter, sort, and paginate users |
+| `POST` | `/user/createUser` | Admin | 201 | Create a member or admin |
+| `POST` | `/user/updateUser` | Admin | 201 | Change profile, role, or active state |
+| `DELETE` | `/user/:id` | Admin | 200 | Soft-delete a user and revoke refresh access |
 
 `GET /user` supports these query parameters:
 
@@ -148,8 +148,8 @@ The health response includes database readiness:
 }
 ```
 
-Domain and framework errors are normalized. Domain errors also carry a Persian translation and a
-stable `(module, code)` pair:
+Domain and framework errors share one JSON shape. Match domain errors by `errorCode` or the stable
+`(module, code)` pair. Messages are intended for display.
 
 ```json
 {
@@ -157,11 +157,16 @@ stable `(module, code)` pair:
   "statusCode": 400,
   "module": "AuthModule",
   "code": 4,
+  "errorCode": "AuthModule.4",
   "message": "The username or password is incorrect",
   "persianTranslation": "...",
   "timestamp": "2026-01-01T00:00:00.000Z"
 }
 ```
+
+Common failure responses include HTTP 400 for invalid input or credentials, HTTP 401 for a missing
+or invalid session, and HTTP 403 for denied admin access. Throttled auth routes return HTTP 429
+with `Retry-After` in seconds. Readiness returns HTTP 503 when PostgreSQL is unavailable.
 
 Debug and developer fields are removed in production. Unexpected internal errors also receive a
 generic production message. Every error is still logged in full (with the request method, user and a
@@ -191,12 +196,18 @@ The current schema stores one refresh-token hash per user, so a later login repl
 refresh session. Access tokens are stateless and remain valid until expiry unless the user is
 deactivated. Use TLS everywhere and keep access-token lifetimes short.
 
+For protected routes, send the access token as `Authorization: Bearer <access-token>` or enter it
+through **Authorize** in Swagger UI. Submit the refresh token in the JSON body of
+`POST /auth/refreshToken`. Clients that share one session should coordinate a single in-flight
+refresh and save both returned tokens together. A 401 on refresh indicates that the supplied
+session can no longer be exchanged.
+
 ## Getting started
 
 ### Prerequisites
 
 - Node.js 22
-- pnpm 10
+- pnpm 10.33.0, pinned in `package.json`
 - PostgreSQL 15 or newer, unless using Docker
 - Docker Engine with Compose, for the container workflow
 
@@ -263,6 +274,13 @@ unprivileged `nestjs` user. Its entrypoint waits for PostgreSQL, runs `prisma mi
 ```bash
 cp docker/production/.env.docker.prod.sample docker/production/.env.docker.prod
 cp docker/production/.docker.prod.sample.env docker/production/.docker.prod.env
+```
+
+Set the database credentials in both files and put the matching connection string and generated
+JWT secret in `.env.docker.prod`. Keep the hostname in the database URL consistent with the
+PostgreSQL service or external database, then start the stack.
+
+```bash
 docker compose -f docker/production/docker-compose-production.yml up -d --build
 ```
 
@@ -290,6 +308,14 @@ docker build -f docker/production/Dockerfile -t nest-core-rest .
    retrying. Keep the prior image available for application rollback and review migration compatibility
    before reusing it.
 
+```bash
+docker compose -f docker/production/docker-compose-production.yml logs --tail=100 app
+docker compose -f docker/production/docker-compose-production.yml run --rm --no-deps \
+  --entrypoint ./node_modules/.bin/prisma app migrate status
+curl -fsS http://localhost:3006/health
+curl -fsS http://localhost:3006/health/live
+```
+
 ## Environment variables
 
 The application fails fast when a required value is missing or has the wrong primitive type. The full
@@ -304,6 +330,7 @@ templates are `.env.sample` and `.env.test.sample`.
 | JWT | `JWT_SECRET`, `JWT_ACCESS_EXPIRE`, `JWT_REFRESH_EXPIRE` |
 | Database | `DATABASE_CONNECTION_URL`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_PORT`, `DATABASE_HOST`, `DATABASE_POOL_MAX` (optional) |
 | Database timeouts | `DATABASE_CONNECT_TIMEOUT_MS` (default 5000), `DATABASE_STATEMENT_TIMEOUT_MS` (default 30000) |
+| Test provisioning | `TEST_DATABASE_CONNECTION_URL` (E2E only) |
 | Seed | `SEED_ON_BOOT`, `SUPER_USER_*`, `MEMBER_USER_*` |
 | Password hashing | `PASSWORD_HASH_MEMORY_COST`, `PASSWORD_HASH_TIME_COST`, `PASSWORD_HASH_PARALLELISM` |
 | Nest Observe | `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET`, `OBSERVE_SERVICE_ID` (optional) |
@@ -313,6 +340,10 @@ secrets shorter than 16 characters, invalid ports, and invalid throttling and Ar
 `DATABASE_POOL_MAX` caps the `pg` pool at 1–200 connections and defaults to 10.
 `CORS_ORIGINS` accepts `*` or a comma-separated list. Production logs a warning for `*`.
 Nest Observe is enabled when both credentials are present.
+`DATABASE_CONNECTION_URL` is the connection string used by Prisma and the API. Set it
+explicitly and keep the individual database settings consistent with it.
+`THROTTLE_TTL_MS` is in milliseconds and `THROTTLE_LIMIT` is the number of requests allowed
+per route and client IP per window. The default throttling store is local to each process.
 
 ## Commands
 
@@ -346,6 +377,8 @@ the current database and deletes user rows from that suite's database.
 
 ```bash
 cp .env.test.sample .env.test
+# When using the sample connection settings, create this database once on your test server.
+createdb -h localhost -p 5432 -U postgres nest_rest_core_test
 pnpm run prisma:generate:test
 pnpm run test:unit
 pnpm run test:e2e
@@ -368,7 +401,8 @@ TypeScript exports in the generated client. Keep these IDs stable for existing c
 
 The CI workflow provisions PostgreSQL, checks Swagger regeneration, and runs type checking, lint,
 format checks and tests. Coverage measures files under `src/`. HTML and LCOV reports are available
-from the `coverage-report` Actions artifact. To publish to Codecov, configure the GitHub Actions
+from the `coverage-report` Actions artifact. The global minimums are 85% for statements, functions,
+and lines, and 80% for branches. To publish to Codecov, configure the GitHub Actions
 secret `CODECOV_TOKEN`. When it is configured, an upload failure fails CI.
 
 ## Production readiness notes
@@ -393,8 +427,8 @@ secret `CODECOV_TOKEN`. When it is configured, an upload failure fails CI.
 4. Use the configured gitmoji/Commitizen convention with `pnpm exec cz`.
 5. Open a pull request against `develop` or `main`.
 
-The pre-commit hook runs lint-staged for source JavaScript/TypeScript files. CI also validates pushes
-and pull requests to `main` and `develop`.
+The pre-commit hook runs lint-staged for source JavaScript and TypeScript files. CI validates pull
+requests targeting `main` or `develop` and pushes to those branches and `chore/**`.
 
 ## License
 

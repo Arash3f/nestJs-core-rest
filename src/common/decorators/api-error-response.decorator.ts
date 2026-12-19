@@ -4,7 +4,7 @@ import type { AppErrorDescriptor } from "@src/app.exception.js"
 import { appExceptionResponseSchema } from "@src/common/dto/error-response.dto.js"
 
 /**
- * Groups errors by HTTP status code and creates Swagger documentation responses
+ * Documents a single error body per response, with named examples for each domain error.
  *
  * This utility function takes an array of application error descriptors, groups them
  * by their HTTP status codes, and generates a single `ApiResponse` decorator for
@@ -14,17 +14,6 @@ import { appExceptionResponseSchema } from "@src/common/dto/error-response.dto.j
  * @param errors - Array of application error descriptors to document
  * @returns A combined decorator that applies all generated ApiResponse decorators
  *
- * @example
- * ```typescript
- * // Apply on a route — errors with the same status code are merged into one ApiResponse
- * @apiErrorResponses([
- *   MinioErrors.FileNotFound,         // statusCode: 404
- *   MinioErrors.FileIsNotPending,     // statusCode: 400
- *   MinioErrors.FileNotFoundInStorage // statusCode: 404 (merged with FileNotFound)
- * ])
- * @Post("downloadFile")
- * downloadFile(@Body() input: DownloadFileInput) {}
- * ```
  */
 export function apiErrorResponses(errors: AppErrorDescriptor[]) {
   // Group errors by status code
@@ -39,12 +28,31 @@ export function apiErrorResponses(errors: AppErrorDescriptor[]) {
     {} as Record<number, AppErrorDescriptor[]>,
   )
 
-  // Create one ApiResponse per status code, using the grouped errors as the example list
-  const decorators = Object.entries(groupedErrors).map(([statusCode, errorGroup]) =>
+  const decorators = Object.entries(groupedErrors).map(([status, errorGroup]) =>
     ApiResponse({
-      status: Number(statusCode),
+      status: Number(status),
       standardSchema: appExceptionResponseSchema,
-      example: errorGroup,
+      examples: Object.fromEntries(
+        errorGroup.map(({ module, code, statusCode, message, persianTranslation }) => {
+          const errorCode = `${module}.${code}`
+          return [
+            errorCode,
+            {
+              summary: message,
+              value: {
+                statusCode,
+                message,
+                persianTranslation,
+                code,
+                errorCode,
+                module,
+                timestamp: "2026-01-01T00:00:00.000Z",
+                path: "/example",
+              },
+            },
+          ]
+        }),
+      ),
     }),
   )
 

@@ -1,3 +1,4 @@
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
 import axios from "axios"
 
 import { createE2eApp, type E2eContext } from "./helpers/e2e-app.js"
@@ -44,7 +45,34 @@ describe("Operational HTTP endpoints", () => {
     }
 
     await expect(login()).rejects.toMatchObject({
-      response: { status: 429, data: { statusCode: 429 } },
+      response: {
+        status: 429,
+        headers: { "retry-after": expect.stringMatching(/^\d+$/) },
+        data: { statusCode: 429 },
+      },
     })
+  })
+
+  it("documents bearer access, throttling, and user update responses", () => {
+    const config = new DocumentBuilder().addBearerAuth().build()
+    const { paths } = SwaggerModule.createDocument(ctx.app, config)
+
+    for (const route of ["/auth/logIn", "/auth/register", "/auth/refreshToken"]) {
+      expect(paths[route]?.post?.responses[429]).toMatchObject({
+        headers: { "Retry-After": { schema: { type: "integer" } } },
+        content: {
+          "application/json": { schema: { $ref: "#/components/schemas/AppExceptionResponseDto" } },
+        },
+      })
+      expect(paths[route]?.post?.security ?? []).toEqual([])
+    }
+
+    expect(paths["/auth/logout"]?.post?.security).toEqual([{ bearer: [] }])
+    expect(paths["/user"]?.get?.security).toEqual([{ bearer: [] }])
+    expect(paths["/user"]?.get?.responses[403]).toBeDefined()
+    for (const route of ["/user/updateMe", "/user/updateUser"]) {
+      expect(paths[route]?.post?.responses[201]).toBeDefined()
+      expect(paths[route]?.post?.responses[200]).toBeUndefined()
+    }
   })
 })
