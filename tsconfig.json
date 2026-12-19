@@ -38,7 +38,6 @@
   "include": [
     "src/**/*",
     "scripts/**/*",
-    "rspack-hmr.config.cjs",
     "prisma.config.ts",
     "tests/**/*"
   ],

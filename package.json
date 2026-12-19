@@ -10,6 +10,7 @@
   "scripts": {
     "prepare": "husky",
     "lint": "oxlint src tests --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
     "studio:dev": "env-cmd -f ./.env.dev pnpm prisma studio",
     "prisma:studio:dev": "env-cmd -f ./.env.dev pnpm prisma studio",
@@ -21,7 +22,7 @@
     "prisma:push:test": "env-cmd -f ./.env.test prisma db push",
     "start:build": "env-cmd -f ./.env.prod nest build",
     "start:prod": "env-cmd -f ./.env.prod node dist/main.js",
-    "start:dev": "env-cmd -f ./.env.dev nest start --builder rspack --rspackPath ./rspack-hmr.config.cjs --watch",
+    "start:dev": "env-cmd -f ./.env.dev nest start --builder rspack --watch",
     "start:dev:swc": "env-cmd -f ./.env.dev nest start -b swc --watch",
     "start:dev:docker": "nest start -b swc --watch",
     "test": "env-cmd -f ./.env.test vitest run",

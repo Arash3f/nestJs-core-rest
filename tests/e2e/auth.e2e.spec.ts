@@ -4,10 +4,14 @@ import { PrismaErrors } from "@src/modules/prisma/constants/errors.js"
 import type { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
 import type { INestApplication } from "@nestjs/common"
-import type { AxiosError } from "node_modules/axios/index.cjs"
-import type { ChangePasswordInput, LoginInput, RefreshTokenInput, RegisterInput } from "swagger/Api"
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RefreshTokenInput,
+  RegisterInput,
+} from "swagger/Api.js"
 
-import { expectAppError } from "./helpers/assert-error.js"
+import { expectAppError, expectValidationError } from "./helpers/assert-error.js"
 import { createE2eApp } from "./helpers/e2e-app.js"
 import { TestApiCaller } from "./helpers/test-utils.js"
 
@@ -109,25 +113,19 @@ describe("Auth", () => {
     it("- IncorrectUsernameOrPassword for a wrong password", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.auth.logIn({ username: admin.username, password: "definitely-wrong" })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.IncorrectUsernameOrPassword)
-      }
+      await expectAppError(
+        () => api.main.auth.logIn({ username: admin.username, password: "definitely-wrong" }),
+        AuthErrors.IncorrectUsernameOrPassword,
+      )
     })
 
     it("- IncorrectUsernameOrPassword for an unknown username", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.auth.logIn({ username: "ghost", password: "whatever" })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.IncorrectUsernameOrPassword)
-      }
+      await expectAppError(
+        () => api.main.auth.logIn({ username: "ghost", password: "whatever" }),
+        AuthErrors.IncorrectUsernameOrPassword,
+      )
     })
   })
 
@@ -169,14 +167,11 @@ describe("Auth", () => {
     it("- UsernameIsDuplicated for an existing username", async () => {
       api.setAnonymousMode()
 
-      try {
-        // the member fixture already exists
-        await api.main.auth.register({ ...NEW_USER, username: member.username })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(UserErrors.UsernameIsDuplicated)
-      }
+      // the member fixture already exists
+      await expectAppError(
+        () => api.main.auth.register({ ...NEW_USER, username: member.username }),
+        UserErrors.UsernameIsDuplicated,
+      )
     })
   })
 
@@ -201,13 +196,7 @@ describe("Auth", () => {
     it("- UserIsNotAuthorized for an anonymous request", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.auth.logout()
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(() => api.main.auth.logout(), AuthErrors.UserIsNotAuthorized)
     })
   })
 
@@ -236,22 +225,16 @@ describe("Auth", () => {
 
       // refresh tokens issued before the password change are revoked
       api.setAnonymousMode()
-      try {
-        await api.main.auth.refreshToken({ refreshToken: sessionBeforeChange.refreshToken })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(
+        () => api.main.auth.refreshToken({ refreshToken: sessionBeforeChange.refreshToken }),
+        AuthErrors.UserIsNotAuthorized,
+      )
 
       // the old password no longer authenticates
-      try {
-        await api.main.auth.logIn(member)
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.IncorrectUsernameOrPassword)
-      }
+      await expectAppError(
+        () => api.main.auth.logIn(member),
+        AuthErrors.IncorrectUsernameOrPassword,
+      )
 
       // the new password does
       const { data: tokens } = await api.main.auth.logIn({
@@ -262,16 +245,14 @@ describe("Auth", () => {
     })
 
     it("- UserNotFound for an unknown target id", async () => {
-      try {
-        await api.main.auth.changePassword({
-          where: { id: FAKEID },
-          data: { newPassword: NEW_PASSWORD },
-        })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(UserErrors.UserNotFound)
-      }
+      await expectAppError(
+        () =>
+          api.main.auth.changePassword({
+            where: { id: FAKEID },
+            data: { newPassword: NEW_PASSWORD },
+          }),
+        UserErrors.UserNotFound,
+      )
     })
 
     it("- UserIsNotAuthorized for an anonymous request", async () => {
@@ -280,16 +261,14 @@ describe("Auth", () => {
       })
       api.setAnonymousMode()
 
-      try {
-        await api.main.auth.changePassword({
-          where: { id: row.id },
-          data: { newPassword: NEW_PASSWORD },
-        })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(
+        () =>
+          api.main.auth.changePassword({
+            where: { id: row.id },
+            data: { newPassword: NEW_PASSWORD },
+          }),
+        AuthErrors.UserIsNotAuthorized,
+      )
     })
 
     it("- AccessDenied for a non-admin member", async () => {
@@ -298,16 +277,14 @@ describe("Auth", () => {
       })
       await api.setMemberMode()
 
-      try {
-        await api.main.auth.changePassword({
-          where: { id: row.id },
-          data: { newPassword: NEW_PASSWORD },
-        })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.AccessDenied)
-      }
+      await expectAppError(
+        () =>
+          api.main.auth.changePassword({
+            where: { id: row.id },
+            data: { newPassword: NEW_PASSWORD },
+          }),
+        AuthErrors.AccessDenied,
+      )
     })
   })
 
@@ -334,13 +311,10 @@ describe("Auth", () => {
       expect(row.refreshTokenHash).toBeNull()
 
       api.setAnonymousMode()
-      try {
-        await api.main.auth.logIn(member)
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.IncorrectUsernameOrPassword)
-      }
+      await expectAppError(
+        () => api.main.auth.logIn(member),
+        AuthErrors.IncorrectUsernameOrPassword,
+      )
 
       const { data: tokens } = await api.main.auth.logIn({
         username: member.username,
@@ -352,31 +326,27 @@ describe("Auth", () => {
     it("- IncorrectCurrentPassword when the current password is wrong", async () => {
       await api.setMemberMode()
 
-      try {
-        await api.main.auth.changeMyPassword({
-          currentPassword: "definitely-wrong",
-          newPassword: NEW_PASSWORD,
-        })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.IncorrectCurrentPassword)
-      }
+      await expectAppError(
+        () =>
+          api.main.auth.changeMyPassword({
+            currentPassword: "definitely-wrong",
+            newPassword: NEW_PASSWORD,
+          }),
+        AuthErrors.IncorrectCurrentPassword,
+      )
     })
 
     it("- UserIsNotAuthorized for an anonymous request", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.auth.changeMyPassword({
-          currentPassword: member.password,
-          newPassword: NEW_PASSWORD,
-        })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(
+        () =>
+          api.main.auth.changeMyPassword({
+            currentPassword: member.password,
+            newPassword: NEW_PASSWORD,
+          }),
+        AuthErrors.UserIsNotAuthorized,
+      )
     })
   })
 
@@ -411,13 +381,10 @@ describe("Auth", () => {
       const lastChar = data.refreshToken.slice(-1)
       const tampered = data.refreshToken.slice(0, -1) + (lastChar === "a" ? "b" : "a")
 
-      try {
-        await api.main.auth.refreshToken({ refreshToken: tampered })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.InValidRefreshToken)
-      }
+      await expectAppError(
+        () => api.main.auth.refreshToken({ refreshToken: tampered }),
+        AuthErrors.InValidRefreshToken,
+      )
     })
 
     it("- UserIsNotAuthorized after logout (no stored refresh token)", async () => {
@@ -430,13 +397,10 @@ describe("Auth", () => {
       await api.main.auth.logout()
       api.setAnonymousMode()
 
-      try {
-        await api.main.auth.refreshToken({ refreshToken: data.refreshToken })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(
+        () => api.main.auth.refreshToken({ refreshToken: data.refreshToken }),
+        AuthErrors.UserIsNotAuthorized,
+      )
     })
 
     it("- UserIsNotAuthorized when the account has been deactivated", async () => {
@@ -448,13 +412,10 @@ describe("Auth", () => {
         data: { active: false },
       })
 
-      try {
-        await api.main.auth.refreshToken({ refreshToken: data.refreshToken })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(
+        () => api.main.auth.refreshToken({ refreshToken: data.refreshToken }),
+        AuthErrors.UserIsNotAuthorized,
+      )
     })
   })
 
@@ -509,26 +470,6 @@ describe("Auth", () => {
    * `ChangePassword` case relies on the admin context seeded in `beforeEach`.
    */
   describe("Validation", () => {
-    /**
-     * Asserts a request is rejected by the global `StandardSchemaValidationPipe`.
-     *
-     * @param request - A thunk performing the (expected-to-fail) request.
-     */
-    const expectValidationError = async (request: () => Promise<unknown>) => {
-      try {
-        await request()
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.status).toBe(400)
-        expect(error.response?.data).toMatchObject({
-          statusCode: 400,
-          code: 9999,
-          module: "AppModule",
-        })
-      }
-    }
-
     it("- 400 when LogIn is missing the password", async () => {
       api.setAnonymousMode()
       await expectValidationError(() =>

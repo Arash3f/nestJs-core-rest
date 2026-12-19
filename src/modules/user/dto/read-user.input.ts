@@ -23,10 +23,10 @@ export const readUserQuerySchema = z
     name: z.string().optional(),
     role: z.enum(Role).optional(),
     active: booleanFromUnknown.optional(),
-    take: optionalCoercedNumber(0, 200),
-    skip: optionalCoercedNumber(0),
+    take: optionalCoercedNumber(0, 200).prefault(10).optional(),
+    skip: optionalCoercedNumber(0).prefault(0).optional(),
     sortField: z.string().optional(),
-    sortDescending: booleanFromUnknown.optional(),
+    sortDescending: booleanFromUnknown.prefault(true).optional(),
   })
   .strict()
 

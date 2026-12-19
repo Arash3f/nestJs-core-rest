@@ -1,6 +1,7 @@
 import type { CallHandler, ExecutionContext } from "@nestjs/common"
 import { SerializeOptions, StandardSchemaSerializerInterceptor } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
+import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host.js"
 import { lastValueFrom, of } from "rxjs"
 import { z } from "zod"
 
@@ -29,11 +30,9 @@ describe("StandardSchemaSerializerInterceptor", () => {
   const interceptor = new StandardSchemaSerializerInterceptor(new Reflector())
 
   function httpContext(handler: (...args: never[]) => unknown): ExecutionContext {
-    return {
-      getType: () => "http",
-      getHandler: () => handler,
-      getClass: () => Handlers,
-    } as ExecutionContext
+    const context = new ExecutionContextHost([], Handlers, handler)
+    context.setType("http")
+    return context
   }
 
   it("strips undeclared keys when a response schema is set", async () => {

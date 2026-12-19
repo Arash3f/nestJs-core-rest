@@ -63,6 +63,9 @@ jobs:
       - name: Apply database migrations
         run: pnpm exec env-cmd -f ./.env.test pnpm exec prisma migrate deploy
 
+      - name: Build with the development Rspack builder
+        run: pnpm exec nest build --builder rspack
+
       - name: Build app for Swagger client generation
         run: pnpm exec nest build
 
@@ -95,8 +98,11 @@ jobs:
           # Kill whatever is bound to SERVER_PORT (the booted Node process).
           fuser -k 3000/tcp 2>/dev/null || true
 
+      - name: Type-check application and tests
+        run: pnpm run typecheck
+
       - name: Run linting
-        run: pnpm run lint
+        run: pnpm exec oxlint src tests
 
       - name: Run tests with coverage
         run: pnpm run test:cov

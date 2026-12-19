@@ -6,5 +6,6 @@ export const updateMeInputSchema = z
     username: z.string().optional(),
   })
   .strict()
+  .meta({ id: "UpdateMeInput" })
 
 export type UpdateMeInput = z.infer<typeof updateMeInputSchema>

@@ -1,5 +1,4 @@
 import type { AppErrorDescriptor } from "@src/app.exception.js"
-import type { AxiosError } from "axios"
 
 /**
  * Asserts an HTTP call rejects with the expected domain error body.
@@ -19,12 +18,15 @@ export async function expectAppError(
   call: () => Promise<unknown>,
   expected: AppErrorDescriptor,
 ): Promise<void> {
-  try {
-    await call()
-  } catch (err) {
-    const error = err as AxiosError
-    expect(error.response?.data).toMatchObject(expected)
-    return
-  }
-  throw new Error(`Expected the request to fail with ${expected.module}#${expected.code}`)
+  await expect(call()).rejects.toMatchObject({ response: { data: expected } })
+}
+
+/** Asserts the shared validation error status and body. */
+export async function expectValidationError(call: () => Promise<unknown>): Promise<void> {
+  await expect(call()).rejects.toMatchObject({
+    response: {
+      status: 400,
+      data: { statusCode: 400, code: 9999, module: "AppModule" },
+    },
+  })
 }

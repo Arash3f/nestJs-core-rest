@@ -5,5 +5,6 @@ export const refreshTokenInputSchema = z
     refreshToken: z.jwt(),
   })
   .strict()
+  .meta({ id: "RefreshTokenInput" })
 
 export type RefreshTokenInput = z.infer<typeof refreshTokenInputSchema>

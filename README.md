@@ -291,7 +291,7 @@ required.
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm run start:dev` | Development server with webpack HMR and `.env.dev` |
+| `pnpm run start:dev` | Development server with Rspack watch and process restart, using `.env.dev` |
 | `pnpm run start:dev:swc` | Development watch mode with SWC |
 | `pnpm run start:build` | Build with `.env.prod` |
 | `pnpm run start:prod` | Run `dist/main.js` with `.env.prod` |
@@ -301,6 +301,7 @@ required.
 | `pnpm run prisma:push:dev` | Push the schema without creating a migration |
 | `pnpm run test` | Run all unit and end-to-end tests serially |
 | `pnpm run test:cov` | Run all tests and create an HTML coverage report |
+| `pnpm run typecheck` | Type-check the application, scripts, and tests |
 | `pnpm run lint` | Apply oxlint fixes |
 | `pnpm run format` | Apply Prettier formatting |
 | `pnpm run api` | Generate the Axios/TypeScript client from a running development API |
@@ -330,6 +331,9 @@ pnpm run start:dev
 # terminal 2: regenerate the committed client after /docs responds
 pnpm run api
 ```
+
+Public Zod DTOs use `.meta({ id: "ModelName" })` to retain stable OpenAPI component names and
+TypeScript exports in the generated client. Keep these IDs stable for existing consumers.
 
 Run the suite after the test database is prepared and the configured test port is free:
 

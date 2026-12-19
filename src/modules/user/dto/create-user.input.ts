@@ -10,5 +10,6 @@ export const createUserInputSchema = z
     role: z.enum(Role),
   })
   .strict()
+  .meta({ id: "CreateUserInput" })
 
 export type CreateUserInput = z.infer<typeof createUserInputSchema>

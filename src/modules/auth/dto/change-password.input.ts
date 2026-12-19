@@ -7,6 +7,7 @@ export const changePasswordDataInputSchema = z
     newPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
   })
   .strict()
+  .meta({ id: "ChangePasswordDataInput" })
 
 export type ChangePasswordDataInput = z.infer<typeof changePasswordDataInputSchema>
 
@@ -16,5 +17,6 @@ export const changePasswordInputSchema = z
     data: changePasswordDataInputSchema,
   })
   .strict()
+  .meta({ id: "ChangePasswordInput" })
 
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>

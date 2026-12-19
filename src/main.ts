@@ -10,40 +10,6 @@ import { createNestAppOptions } from "@src/nest-app.options.js"
 import type { IncomingMessage, ServerResponse } from "http"
 
 /**
- * Bundler Hot Module Replacement (HMR) contract for Node.js bundles (Rspack / webpack).
- *
- * @remarks
- * When HMR is enabled, the bundler injects a `module.hot` object that can:
- * - accept updated modules without restarting the process
- * - run cleanup logic before replacing the current module
- *
- * `dispose` may receive a mutable `data` bag; stashing `closePromise` there lets the next
- * bootstrap await a full shutdown before rebinding the port (avoids `EADDRINUSE`).
- */
-interface HotModuleData {
-  closePromise?: Promise<void>
-}
-
-interface HotModule {
-  hot?: {
-    accept: () => void
-    dispose: (callback: (data: HotModuleData) => void) => void
-    data?: HotModuleData
-  }
-}
-
-/**
- * Resolves the bundler-injected `module.hot` bag when present.
- *
- * Plain Node ESM has no `module` binding, so a bare `module.hot` reference throws at boot
- * outside Rspack/webpack HMR. The HMR runtime attaches `module` on `globalThis`.
- */
-function getHotModule(): HotModule | undefined {
-  const candidate = (globalThis as typeof globalThis & { module?: HotModule }).module
-  return candidate?.hot ? candidate : undefined
-}
-
-/**
  * Serializes native `BigInt` values as JSON numbers.
  *
  * @remarks
@@ -66,18 +32,7 @@ function installBigIntJsonSerializer() {
 async function bootstrap() {
   installBigIntJsonSerializer()
 
-  const hotModule = getHotModule()
-
-  if (hotModule?.hot?.data?.closePromise) {
-    await hotModule.hot.data.closePromise
-  }
-
-  const app = await NestFactory.create<NestExpressApplication>(
-    AppModule,
-    createNestAppOptions({
-      forceCloseConnections: Boolean(hotModule?.hot),
-    }),
-  )
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, createNestAppOptions())
   const configService = app.get(EnvConfigService)
 
   const fileLogger = setupLogger(app, configService)
@@ -87,16 +42,6 @@ async function bootstrap() {
   app.flushLogs()
 
   await app.listen(configService.serverPort, configService.serverAddress)
-
-  /**
-   * HMR support (development only, Rspack hot-poll).
-   */
-  if (hotModule?.hot) {
-    hotModule.hot.accept()
-    hotModule.hot.dispose((data) => {
-      data.closePromise = app.close()
-    })
-  }
 
   return app
 }

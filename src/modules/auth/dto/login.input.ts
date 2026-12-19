@@ -6,5 +6,6 @@ export const loginInputSchema = z
     password: z.string(),
   })
   .strict()
+  .meta({ id: "LoginInput" })
 
 export type LoginInput = z.infer<typeof loginInputSchema>

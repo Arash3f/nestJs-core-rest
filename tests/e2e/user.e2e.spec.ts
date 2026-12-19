@@ -3,9 +3,9 @@ import type { EnvConfigService } from "@src/modules/config/env-config.service.js
 import type { PrismaService } from "@src/modules/prisma/prisma.service.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
 import type { INestApplication } from "@nestjs/common"
-import type { AxiosError } from "node_modules/axios/index.cjs"
-import type { CreateUserInput, UpdateUserInput } from "swagger/Api"
+import type { CreateUserInput, UpdateUserInput } from "swagger/Api.js"
 
+import { expectAppError, expectValidationError } from "./helpers/assert-error.js"
 import { createE2eApp } from "./helpers/e2e-app.js"
 import { TestApiCaller } from "./helpers/test-utils.js"
 
@@ -31,27 +31,6 @@ describe("User", () => {
     password: "Sup3rS3cret!",
     role: "Member",
   } as const
-
-  /**
-   * Asserts a request is rejected by the global `StandardSchemaValidationPipe`: a `400` whose
-   * body keeps the filter defaults (`code: 9999`, `module: "AppModule"`).
-   *
-   * @param request - A thunk performing the (expected-to-fail) request.
-   */
-  const expectValidationError = async (request: () => Promise<unknown>) => {
-    try {
-      await request()
-      fail("Test failed!")
-    } catch (err) {
-      const error = err as AxiosError
-      expect(error.response?.status).toBe(400)
-      expect(error.response?.data).toMatchObject({
-        statusCode: 400,
-        code: 9999,
-        module: "AppModule",
-      })
-    }
-  }
 
   beforeAll(async () => {
     const ctx = await createE2eApp()
@@ -108,13 +87,7 @@ describe("User", () => {
     it("- UserIsNotAuthorized for an anonymous request", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.user.me()
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(() => api.main.user.me(), AuthErrors.UserIsNotAuthorized)
     })
   })
 
@@ -140,25 +113,19 @@ describe("User", () => {
     it("- UsernameIsDuplicated when taking another user's username", async () => {
       await api.setMemberMode()
 
-      try {
-        await api.main.user.updateMe({ username: adminUsername })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(UserErrors.UsernameIsDuplicated)
-      }
+      await expectAppError(
+        () => api.main.user.updateMe({ username: adminUsername }),
+        UserErrors.UsernameIsDuplicated,
+      )
     })
 
     it("- UserIsNotAuthorized for an anonymous request", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.user.updateMe({ name: "x" })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(
+        () => api.main.user.updateMe({ name: "x" }),
+        AuthErrors.UserIsNotAuthorized,
+      )
     })
   })
 
@@ -192,37 +159,22 @@ describe("User", () => {
     })
 
     it("- UsernameIsDuplicated for an existing username", async () => {
-      try {
-        await api.main.user.createUser({ ...mockUser, username: memberUsername })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(UserErrors.UsernameIsDuplicated)
-      }
+      await expectAppError(
+        () => api.main.user.createUser({ ...mockUser, username: memberUsername }),
+        UserErrors.UsernameIsDuplicated,
+      )
     })
 
     it("- UserIsNotAuthorized for an anonymous request", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.user.createUser(mockUser)
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(() => api.main.user.createUser(mockUser), AuthErrors.UserIsNotAuthorized)
     })
 
     it("- AccessDenied for a non-admin member", async () => {
       await api.setMemberMode()
 
-      try {
-        await api.main.user.createUser(mockUser)
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.AccessDenied)
-      }
+      await expectAppError(() => api.main.user.createUser(mockUser), AuthErrors.AccessDenied)
     })
   })
 
@@ -242,13 +194,7 @@ describe("User", () => {
     it("- AccessDenied for a non-admin member", async () => {
       await api.setMemberMode()
 
-      try {
-        await api.main.user.readUsers()
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.AccessDenied)
-      }
+      await expectAppError(() => api.main.user.readUsers(), AuthErrors.AccessDenied)
     })
 
     it("+ filters by username (case-insensitive contains)", async () => {
@@ -323,13 +269,7 @@ describe("User", () => {
     it("- UserIsNotAuthorized for an anonymous request", async () => {
       api.setAnonymousMode()
 
-      try {
-        await api.main.user.readUsers()
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(() => api.main.user.readUsers(), AuthErrors.UserIsNotAuthorized)
     })
   })
 
@@ -355,41 +295,33 @@ describe("User", () => {
     })
 
     it("- UserNotFound for an unknown id", async () => {
-      try {
-        await api.main.user.updateUser({ where: { id: FAKEID }, data: { name: "x" } })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(UserErrors.UserNotFound)
-      }
+      await expectAppError(
+        () => api.main.user.updateUser({ where: { id: FAKEID }, data: { name: "x" } }),
+        UserErrors.UserNotFound,
+      )
     })
 
     it("- UsernameIsDuplicated when colliding with another user", async () => {
       const member = await prisma.users.findUniqueOrThrow({ where: { username: memberUsername } })
 
-      try {
-        await api.main.user.updateUser({
-          where: { id: member.id },
-          data: { username: adminUsername },
-        })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(UserErrors.UsernameIsDuplicated)
-      }
+      await expectAppError(
+        () =>
+          api.main.user.updateUser({
+            where: { id: member.id },
+            data: { username: adminUsername },
+          }),
+        UserErrors.UsernameIsDuplicated,
+      )
     })
 
     it("- AccessDenied for a non-admin member", async () => {
       const { data: created } = await api.main.user.createUser(mockUser)
       await api.setMemberMode()
 
-      try {
-        await api.main.user.updateUser({ where: { id: created.id }, data: { name: "x" } })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.AccessDenied)
-      }
+      await expectAppError(
+        () => api.main.user.updateUser({ where: { id: created.id }, data: { name: "x" } }),
+        AuthErrors.AccessDenied,
+      )
     })
   })
 
@@ -423,36 +355,21 @@ describe("User", () => {
       await api.main.user.deleteUser(created.id)
 
       api.setAnonymousMode()
-      try {
-        await api.main.auth.refreshToken({ refreshToken: session.refreshToken })
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.UserIsNotAuthorized)
-      }
+      await expectAppError(
+        () => api.main.auth.refreshToken({ refreshToken: session.refreshToken }),
+        AuthErrors.UserIsNotAuthorized,
+      )
     })
 
     it("- UserNotFound for an unknown id", async () => {
-      try {
-        await api.main.user.deleteUser(FAKEID)
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(UserErrors.UserNotFound)
-      }
+      await expectAppError(() => api.main.user.deleteUser(FAKEID), UserErrors.UserNotFound)
     })
 
     it("- AccessDenied for a non-admin member", async () => {
       const { data: created } = await api.main.user.createUser(mockUser)
       await api.setMemberMode()
 
-      try {
-        await api.main.user.deleteUser(created.id)
-        fail("Test failed!")
-      } catch (err) {
-        const error = err as AxiosError
-        expect(error.response?.data).toMatchObject(AuthErrors.AccessDenied)
-      }
+      await expectAppError(() => api.main.user.deleteUser(created.id), AuthErrors.AccessDenied)
     })
   })
 

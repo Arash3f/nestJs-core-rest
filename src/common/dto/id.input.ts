@@ -5,5 +5,6 @@ export const idInputSchema = z
     id: z.uuid(),
   })
   .strict()
+  .meta({ id: "IdInput" })
 
 export type IdInput = z.infer<typeof idInputSchema>

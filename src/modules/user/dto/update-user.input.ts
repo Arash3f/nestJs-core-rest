@@ -10,6 +10,7 @@ export const updateUserDataInputSchema = z
     name: z.string().optional(),
   })
   .strict()
+  .meta({ id: "UpdateUserDataInput" })
 
 export type UpdateUserDataInput = z.infer<typeof updateUserDataInputSchema>
 
@@ -19,5 +20,6 @@ export const updateUserInputSchema = z
     data: updateUserDataInputSchema,
   })
   .strict()
+  .meta({ id: "UpdateUserInput" })
 
 export type UpdateUserInput = z.infer<typeof updateUserInputSchema>

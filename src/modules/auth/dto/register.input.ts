@@ -8,5 +8,6 @@ export const registerInputSchema = z
     password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
   })
   .strict()
+  .meta({ id: "RegisterInput" })
 
 export type RegisterInput = z.infer<typeof registerInputSchema>
