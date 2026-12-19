@@ -8,7 +8,10 @@ i=0
 # `-e` defaults to CommonJS even when package.json has "type":"module".
 until node -e "
 const { Client } = require('pg');
-const c = new Client({ connectionString: process.env.DATABASE_CONNECTION_URL });
+const c = new Client({
+  connectionString: process.env.DATABASE_CONNECTION_URL,
+  connectionTimeoutMillis: Number(process.env.DATABASE_CONNECT_TIMEOUT_MS ?? 5000),
+});
 c.connect()
   .then(() => c.end())
   .catch((err) => {

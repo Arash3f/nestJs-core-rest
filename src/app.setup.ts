@@ -54,11 +54,8 @@ export function configureApp(app: NestExpressApplication, fileLogger?: FileConso
   app.useGlobalInterceptors(new StandardSchemaSerializerInterceptor(app.get(Reflector)))
   setupCors(app, configService)
 
-  /**
-   * Trust the first proxy hop, so `req.ip` and related fields resolve correctly behind a
-   * reverse proxy (e.g. Nginx).
-   */
-  app.set("trust proxy", 1)
+  const trustedProxies = configService.trustedProxies
+  app.set("trust proxy", trustedProxies.length > 0 ? trustedProxies : false)
 }
 
 /**

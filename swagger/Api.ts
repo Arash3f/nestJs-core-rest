@@ -151,6 +151,10 @@ export interface UpdateUserDataInput {
   name?: string;
 }
 
+export interface LivenessOutput {
+  status: "ok";
+}
+
 export interface HealthOutput {
   status: string;
   database: string;
@@ -589,12 +593,28 @@ export class Api<
      * No description
      *
      * @tags Health
+     * @name Liveness
+     * @summary Process liveness check
+     * @request GET:/health/live
+     */
+    liveness: (params: RequestParams = {}) =>
+      this.request<LivenessOutput, any>({
+        path: `/health/live`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Health
      * @name Health
-     * @summary Health check
+     * @summary Database readiness check
      * @request GET:/health
      */
     health: (params: RequestParams = {}) =>
-      this.request<HealthOutput, void>({
+      this.request<HealthOutput, AppExceptionResponseDto>({
         path: `/health`,
         method: "GET",
         format: "json",

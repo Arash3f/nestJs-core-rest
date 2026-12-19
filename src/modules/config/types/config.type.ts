@@ -13,6 +13,8 @@ export type ConfigDatabaseType = {
   host: string
   /** Upper bound of the `pg` pool (`DATABASE_POOL_MAX`, defaulted when unset). */
   poolMax: number
+  connectTimeoutMs: number
+  statementTimeoutMs: number
 }
 
 export enum EnvType {

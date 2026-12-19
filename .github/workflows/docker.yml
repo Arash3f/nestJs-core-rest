@@ -145,7 +145,10 @@ jobs:
           DATABASE_PORT=5432
           DATABASE_HOST=postgres
           DATABASE_POOL_MAX=10
-          SEED_ON_BOOT=true
+          DATABASE_CONNECT_TIMEOUT_MS=5000
+          DATABASE_STATEMENT_TIMEOUT_MS=30000
+          TRUST_PROXY=
+          SEED_ON_BOOT=false
           SUPER_USER_NAME=admin
           SUPER_USER_USERNAME=admin
           SUPER_USER_PASSWORD=admin
@@ -176,6 +179,7 @@ jobs:
       - name: Check security headers and hidden Swagger
         run: |
           curl -sfI http://localhost:3006/health | grep -i "x-content-type-options: nosniff"
+          curl -sf http://localhost:3006/health/live | grep -F '"status":"ok"'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3006/docs)" = "404"
 
       - name: Show container logs

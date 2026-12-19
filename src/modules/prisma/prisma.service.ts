@@ -58,8 +58,13 @@ export class PrismaService
         ? []
         : [{ emit: "stdout", level: "error" }]
 
-    const { connectionUrl, poolMax } = env.databaseConfig
-    const pool = new Pool({ connectionString: connectionUrl, max: poolMax })
+    const { connectionUrl, poolMax, connectTimeoutMs, statementTimeoutMs } = env.databaseConfig
+    const pool = new Pool({
+      connectionString: connectionUrl,
+      max: poolMax,
+      connectionTimeoutMillis: connectTimeoutMs,
+      statement_timeout: statementTimeoutMs,
+    })
 
     const adapter = new PrismaPg(pool)
 

@@ -2,7 +2,11 @@ import { Injectable } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { Role } from "@prisma/client"
 import type { EnvConfigModel } from "@src/modules/config/model/env-config.model.js"
-import { DATABASE_POOL_MAX_DEFAULT } from "@src/modules/config/model/env-config.model.js"
+import {
+  DATABASE_CONNECT_TIMEOUT_MS_DEFAULT,
+  DATABASE_POOL_MAX_DEFAULT,
+  DATABASE_STATEMENT_TIMEOUT_MS_DEFAULT,
+} from "@src/modules/config/model/env-config.model.js"
 import type { ConfigDatabaseType, EnvType } from "@src/modules/config/types/config.type.js"
 import type { CreateUserInput } from "@src/modules/user/dto/create-user.input.js"
 
@@ -43,6 +47,10 @@ export class EnvConfigService {
 
   get throttleTtlMs(): number {
     return this.configService.getOrThrow("THROTTLE_TTL_MS")
+  }
+
+  get trustedProxies(): string[] {
+    return this.configService.get("TRUST_PROXY") ?? []
   }
 
   get throttleLimit(): number {
@@ -99,6 +107,12 @@ export class EnvConfigService {
       port: this.configService.getOrThrow("DATABASE_PORT"),
       host: this.configService.getOrThrow("DATABASE_HOST"),
       poolMax: this.configService.get("DATABASE_POOL_MAX") ?? DATABASE_POOL_MAX_DEFAULT,
+      connectTimeoutMs:
+        this.configService.get("DATABASE_CONNECT_TIMEOUT_MS") ??
+        DATABASE_CONNECT_TIMEOUT_MS_DEFAULT,
+      statementTimeoutMs:
+        this.configService.get("DATABASE_STATEMENT_TIMEOUT_MS") ??
+        DATABASE_STATEMENT_TIMEOUT_MS_DEFAULT,
     }
     return dbConfig
   }
