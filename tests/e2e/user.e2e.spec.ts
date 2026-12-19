@@ -237,6 +237,22 @@ describe("User", () => {
       expect(page2.data[0].id).not.toBe(page1.data[0].id)
     })
 
+    it("+ keeps pages deterministic when the requested sort values tie", async () => {
+      await prisma.users.updateMany({ data: { name: "Same name" } })
+      const usersById = await prisma.users.findMany({
+        select: { id: true },
+        orderBy: { id: "asc" },
+      })
+
+      const first = await api.main.user.readUsers({ sortField: "name", take: 1 })
+      const second = await api.main.user.readUsers({ sortField: "name", take: 1, skip: 1 })
+
+      expect([first.data.count, second.data.count]).toEqual([2, 2])
+      expect([...first.data.data, ...second.data.data].map((row) => row.id)).toEqual(
+        usersById.map((row) => row.id),
+      )
+    })
+
     it("+ sorts by username ascending and descending", async () => {
       const { data: asc } = await api.main.user.readUsers({
         sortField: "username",
@@ -399,6 +415,13 @@ describe("User", () => {
     it("- 400 when ReadUsers pagination take exceeds the maximum", async () => {
       await expectValidationError(() => api.main.user.readUsers({ take: 999 }))
     })
+
+    it.each([{ take: 1.5 }, { skip: 0.5 }, { skip: -1 }])(
+      "- 400 when pagination is not a nonnegative integer (%o)",
+      async (query) => {
+        await expectValidationError(() => api.main.user.readUsers(query))
+      },
+    )
 
     it("- 400 when UpdateUser targets a non-uuid id", async () => {
       await expectValidationError(() =>

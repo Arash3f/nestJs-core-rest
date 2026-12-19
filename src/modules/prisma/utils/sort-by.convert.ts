@@ -110,11 +110,11 @@ export function convertExplicitSortByToPrismaFilter(
 }
 
 /**
- * Prepares the Prisma `orderBy` fragment of a list read from a sort-by payload, falling back to
- * a stable default order so paging (`take` / `skip`) never repeats or drops a row.
+ * Prepares a deterministic list order for offset pagination on an unchanged dataset.
  *
  * - An explicit `input.field` is used as given (validated against `model` when it is provided —
- *   see {@link convertExplicitSortByToPrismaFilter}); no tie-breaker is appended.
+ *   see {@link convertExplicitSortByToPrismaFilter}). When the model has a scalar `id`,
+ *   it is appended as a tie-breaker unless the requested field is already `id`.
  * - No field, and `model` has a creation column (a scalar `DateTime` named `createdDate` or
  *   `createdAt`, read from Prisma's DMMF): oldest first, with `id` as the tie-breaker when the
  *   model has a scalar `id`.
@@ -125,7 +125,7 @@ export function convertExplicitSortByToPrismaFilter(
  * @param model - The Prisma model being queried; pass it to enable field validation and the default order
  *
  * @returns A Prisma `orderBy` fragment to spread into `findMany`:
- * - `{ orderBy: { <field>: "asc" | "desc" } }` for an explicit sort
+ * - An order by the requested field and, when available, the scalar `id`
  * - `{ orderBy: [{ <creationColumn>: "asc" }, { id: "asc" }] }` for the default order
  * - `{}` when neither applies
  *
@@ -145,9 +145,15 @@ export function convertSortByToPrismaFilter(
   input: Pick<SortByData, "field" | "descending"> | undefined,
   model?: Prisma.ModelName,
 ): { orderBy?: SingleFieldOrderBy | SingleFieldOrderBy[] } {
-  if (input?.field) return convertExplicitSortByToPrismaFilter(input, model)
+  const meta = model ? getModelSortMeta(model) : undefined
+  if (input?.field) {
+    const explicit = convertExplicitSortByToPrismaFilter(input, model)
+    if (explicit.orderBy && meta?.sortableFields.has("id") && input.field !== "id") {
+      return { orderBy: [explicit.orderBy, { id: "asc" }] }
+    }
+    return explicit
+  }
 
-  const defaultOrderBy = model ? getModelSortMeta(model).defaultOrderBy : null
-
+  const defaultOrderBy = meta?.defaultOrderBy
   return defaultOrderBy ? { orderBy: defaultOrderBy.map((entry) => ({ ...entry })) } : {}
 }

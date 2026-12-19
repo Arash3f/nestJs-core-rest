@@ -1,7 +1,8 @@
-import type { PaginationData } from "@src/common/dto/pagination.input.js"
-
-const DEFAULT_TAKE = 10
-const DEFAULT_SKIP = 0
+import {
+  DEFAULT_SKIP,
+  DEFAULT_TAKE,
+  type PaginationData,
+} from "@src/common/dto/pagination.input.js"
 
 /**
  * Prepares the Prisma pagination fragment (`take`/`skip`) from a pagination payload.

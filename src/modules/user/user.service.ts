@@ -128,8 +128,8 @@ export class UserService {
 
     whereClause = cleanDeep(whereClause)
 
-    const count = await this.prisma.users.count({ where: whereClause })
-    const data = await this.prisma.users.findMany({
+    const countQuery = this.prisma.users.count({ where: whereClause })
+    const pageQuery = this.prisma.users.findMany({
       where: whereClause,
       ...convertSortByToPrismaFilter(
         { field: query.sortField, descending: query.sortDescending ?? true },
@@ -146,6 +146,10 @@ export class UserService {
         updatedDate: true,
         passwordHash: false,
       },
+    })
+
+    const [count, data] = await this.prisma.$transaction([countQuery, pageQuery], {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
     })
 
     return { count, data }

@@ -532,6 +532,7 @@ export class Api<
         take?: number;
         /**
          * @min 0
+         * @max 9007199254740991
          * @default 0
          */
         skip?: number;

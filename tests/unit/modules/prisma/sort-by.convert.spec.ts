@@ -41,7 +41,13 @@ describe("convertSortByToPrismaFilter", () => {
         sortBy({ field: "username", descending: false }),
         Prisma.ModelName.Users,
       ),
-    ).toEqual({ orderBy: { username: "asc" } })
+    ).toEqual({ orderBy: [{ username: "asc" }, { id: "asc" }] })
+  })
+
+  it("uses only the requested direction when sorting by id", () => {
+    expect(
+      convertSortByToPrismaFilter({ field: "id", descending: true }, Prisma.ModelName.Users),
+    ).toEqual({ orderBy: { id: "desc" } })
   })
 
   it("throws PrismaErrors.InvalidSortField for an unknown field on the given model", () => {
@@ -63,10 +69,16 @@ describe("convertSortByToPrismaFilter", () => {
   })
 
   it("caches the sortable fields for a model across calls", () => {
-    convertSortByToPrismaFilter(sortBy({ field: "username", descending: true }), Prisma.ModelName.Users)
+    convertSortByToPrismaFilter(
+      sortBy({ field: "username", descending: true }),
+      Prisma.ModelName.Users,
+    )
     expect(
-      convertSortByToPrismaFilter(sortBy({ field: "role", descending: true }), Prisma.ModelName.Users),
-    ).toEqual({ orderBy: { role: "desc" } })
+      convertSortByToPrismaFilter(
+        sortBy({ field: "role", descending: true }),
+        Prisma.ModelName.Users,
+      ),
+    ).toEqual({ orderBy: [{ role: "desc" }, { id: "asc" }] })
   })
 
   it("falls back to the creation column then id when no field is provided for a model", () => {

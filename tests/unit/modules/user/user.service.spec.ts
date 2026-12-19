@@ -1,5 +1,5 @@
 import type { Mock } from "vitest"
-import { Role } from "@prisma/client"
+import { Prisma, Role } from "@prisma/client"
 import { AppException } from "@src/app.exception.js"
 import { UserErrors } from "@src/modules/user/constants/errors.js"
 import { UserService } from "@src/modules/user/user.service.js"
@@ -27,6 +27,7 @@ describe("UserService", () => {
       update: Mock
     }
     handlePrismaErrors: Mock
+    $transaction: Mock
   }
   const authService = { generatedHashedPassword: vi.fn().mockResolvedValue("hashed") }
 
@@ -34,6 +35,7 @@ describe("UserService", () => {
     vi.clearAllMocks()
 
     prisma = {
+      $transaction: vi.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
       users: {
         findUnique: vi.fn(),
         findFirst: vi.fn(),
@@ -117,6 +119,10 @@ describe("UserService", () => {
       expect(result).toEqual({ count: 1, data: rows })
       expect(prisma.users.count).toHaveBeenCalledTimes(1)
       expect(prisma.users.findMany).toHaveBeenCalledTimes(1)
+      expect(prisma.$transaction).toHaveBeenCalledWith(
+        [prisma.users.count.mock.results[0]?.value, prisma.users.findMany.mock.results[0]?.value],
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      )
       // the cleaned where clause keeps the requested filters
       expect(prisma.users.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -140,7 +146,7 @@ describe("UserService", () => {
       })
 
       expect(prisma.users.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: { name: "asc" }, skip: 10, take: 5 }),
+        expect.objectContaining({ orderBy: [{ name: "asc" }, { id: "asc" }], skip: 10, take: 5 }),
       )
     })
   })
